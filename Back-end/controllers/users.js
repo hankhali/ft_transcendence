@@ -112,10 +112,12 @@ async function userLogIn(username, password){
 //The userId should not come from the client. You should take it from the JWT/session of the logged-in user (so they can only see their own data).
 //userId = authenticatedUserId, ID from auth (their own profile). / ID from session/JWT (your own profile).
 async function getUserdata(userId){
-    const fetchData = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
-    if(!fetchData){
+    const row = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    if(!row){
         throw new Error(`User with ID ${userId} not found`);
     }
+    // Never send the password hash to the client
+    const { password: _password, ...fetchData } = row;
 
     // Join opponent info and map fields for frontend compatibility
     // Include both regular matches AND tournament matches where user was the creator

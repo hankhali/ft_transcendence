@@ -30,7 +30,7 @@ Back-end/        Fastify server: routes, controllers, SQLite database
   tests/         end-to-end tests for online play
 Front-end/       TypeScript single-page app (Vite)
 nginx/           HTTPS reverse proxy for the Docker setup
-certs/           self-signed certificate for localhost (make build creates the key; it is not in git)
+certs/           self-signed localhost certificate (make build creates it; not in git)
 Docker-compose.yml, Makefile    local Docker setup
 Dockerfile.render, render.yaml  single-service deployment on Render
 ```

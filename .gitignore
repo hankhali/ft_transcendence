@@ -18,7 +18,8 @@ dist/
 *.sqlite
 *.sqlite3
 
-# Private keys (the local HTTPS key stays on your machine only)
+# Local HTTPS certificate and key (make build creates them on each machine)
+*.crt
 *.key
 *.pem
 *.p12

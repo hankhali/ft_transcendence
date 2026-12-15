@@ -117,7 +117,7 @@ How it works:
 ## Team
 
 Built at 42 Abu Dhabi by Hanieh Khaled with Mira Taleb, Fathima Fidha and Reem Ali.
-Online multiplayer was added later by Hanieh Khaled.
+Online multiplayer and later UI improvements were added by Hanieh Khaled.
 
 ## Live demo
 

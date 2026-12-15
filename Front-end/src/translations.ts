@@ -254,6 +254,36 @@ export interface Translations {
     neonPong: string;
   };
 
+  // Online multiplayer
+  online: {
+    playOnline: string;
+    title: string;
+    connecting: string;
+    searching: string;
+    searchingHint: string;
+    cancel: string;
+    getReady: string;
+    you: string;
+    controls: string;
+    yourSide: string;
+    left: string;
+    right: string;
+    opponentDisconnected: string;
+    reconnecting: string;
+    victory: string;
+    defeat: string;
+    wonByForfeit: string;
+    lostByForfeit: string;
+    finalScore: string;
+    playAgain: string;
+    backToGames: string;
+    loginRequired: string;
+    connectionError: string;
+    replaced: string;
+    notSaved: string;
+    leaveConfirm: string;
+  };
+
   // Language names
   languages: {
     english: string;
@@ -501,6 +531,34 @@ export const translations: Record<string, Translations> = {
       loading: "Loading...",
       neonPong: "Neon Pong"
     },
+    online: {
+      playOnline: "PLAY ONLINE",
+      title: "Online Match",
+      connecting: "Connecting to the game server...",
+      searching: "Looking for an opponent...",
+      searchingHint: "You will be matched with the next player who presses Play Online.",
+      cancel: "Cancel",
+      getReady: "Get ready!",
+      you: "You",
+      controls: "Move your paddle with W / S or the arrow keys",
+      yourSide: "You are on the {side}",
+      left: "left",
+      right: "right",
+      opponentDisconnected: "Your opponent lost connection. Waiting {seconds}s for them to come back...",
+      reconnecting: "Connection lost. Reconnecting...",
+      victory: "Victory!",
+      defeat: "Defeat",
+      wonByForfeit: "Your opponent left the match. You win by forfeit.",
+      lostByForfeit: "You were away for too long and lost by forfeit.",
+      finalScore: "Final score",
+      playAgain: "Play again",
+      backToGames: "Back to games",
+      loginRequired: "Log in to play online.",
+      connectionError: "Could not connect to the game server.",
+      replaced: "The game was opened in another window.",
+      notSaved: "The result could not be saved.",
+      leaveConfirm: "Leave the match? If you do not come back within 10 seconds, you lose by forfeit."
+    },
     languages: {
       english: "English",
       french: "Français",
@@ -747,6 +805,34 @@ export const translations: Record<string, Translations> = {
       loading: "Chargement...",
       neonPong: "Neon Pong"
     },
+    online: {
+      playOnline: "JOUER EN LIGNE",
+      title: "Match en ligne",
+      connecting: "Connexion au serveur de jeu...",
+      searching: "Recherche d'un adversaire...",
+      searchingHint: "Vous affronterez le prochain joueur qui clique sur Jouer en ligne.",
+      cancel: "Annuler",
+      getReady: "Préparez-vous !",
+      you: "Vous",
+      controls: "Déplacez votre raquette avec W / S ou les flèches",
+      yourSide: "Vous êtes à {side}",
+      left: "gauche",
+      right: "droite",
+      opponentDisconnected: "Votre adversaire s'est déconnecté. Attente de {seconds} s pour son retour...",
+      reconnecting: "Connexion perdue. Reconnexion...",
+      victory: "Victoire !",
+      defeat: "Défaite",
+      wonByForfeit: "Votre adversaire a quitté le match. Vous gagnez par forfait.",
+      lostByForfeit: "Vous avez été absent trop longtemps et perdez par forfait.",
+      finalScore: "Score final",
+      playAgain: "Rejouer",
+      backToGames: "Retour aux jeux",
+      loginRequired: "Connectez-vous pour jouer en ligne.",
+      connectionError: "Impossible de se connecter au serveur de jeu.",
+      replaced: "Le jeu a été ouvert dans une autre fenêtre.",
+      notSaved: "Le résultat n'a pas pu être enregistré.",
+      leaveConfirm: "Quitter le match ? Si vous ne revenez pas dans les 10 secondes, vous perdez par forfait."
+    },
     languages: {
       english: "English",
       french: "Français",
@@ -992,6 +1078,34 @@ export const translations: Record<string, Translations> = {
     common: {
       loading: "Cargando...",
       neonPong: "Neon Pong"
+    },
+    online: {
+      playOnline: "JUGAR EN LÍNEA",
+      title: "Partida en línea",
+      connecting: "Conectando con el servidor de juego...",
+      searching: "Buscando un rival...",
+      searchingHint: "Te emparejaremos con el próximo jugador que pulse Jugar en línea.",
+      cancel: "Cancelar",
+      getReady: "¡Prepárate!",
+      you: "Tú",
+      controls: "Mueve tu pala con W / S o las flechas",
+      yourSide: "Estás a la {side}",
+      left: "izquierda",
+      right: "derecha",
+      opponentDisconnected: "Tu rival perdió la conexión. Esperando {seconds} s a que vuelva...",
+      reconnecting: "Conexión perdida. Reconectando...",
+      victory: "¡Victoria!",
+      defeat: "Derrota",
+      wonByForfeit: "Tu rival abandonó la partida. Ganas por abandono.",
+      lostByForfeit: "Estuviste ausente demasiado tiempo y pierdes por abandono.",
+      finalScore: "Resultado final",
+      playAgain: "Jugar de nuevo",
+      backToGames: "Volver a los juegos",
+      loginRequired: "Inicia sesión para jugar en línea.",
+      connectionError: "No se pudo conectar con el servidor de juego.",
+      replaced: "El juego se abrió en otra ventana.",
+      notSaved: "No se pudo guardar el resultado.",
+      leaveConfirm: "¿Salir de la partida? Si no vuelves en 10 segundos, pierdes por abandono."
     },
     languages: {
       english: "English",

@@ -5,6 +5,7 @@ import { showTournamentBracketModal } from './components/TournamentModal';
 import { createFriendsSection } from "./components/FriendsSection";
 import { languageManager } from "./translations";
 import { create1v1GamePage, createAIGamePage } from "./gamePage.js";
+import { createOnlineGamePage } from "./onlineGame";
 import { apiService } from "./services/api";
 
 // Global variables for message display
@@ -834,6 +835,13 @@ function renderTournamentPage(): HTMLElement {
                   ${t.games.oneVsOne.playNow}
                 </span>
               </button>
+              <button class="premium-game-btn" id="play-online-btn">
+                <span class="btn-bg"></span>
+                <span class="btn-content">
+                  <i class="fas fa-globe"></i>
+                  ${t.online.playOnline}
+                </span>
+              </button>
             </div>
           </div>
         </div>
@@ -1070,6 +1078,19 @@ function showAIDifficultyModal(): void {
         create1v1GamePage(gameContainer, navigateBack);
         showMessage('🎮 Starting 1v1 match...', 'info');
       }
+    });
+
+    // Online 1v1 against another logged-in player
+    const playOnlineBtn = gameModesSection.querySelector('#play-online-btn') as HTMLButtonElement | null;
+    playOnlineBtn?.addEventListener('click', () => {
+      const app = document.getElementById("app");
+      if (!app) return;
+      app.innerHTML = '';
+      const gameContainer = document.createElement("div");
+      gameContainer.id = "game-container-wrapper";
+      gameContainer.className = "game-container-wrapper";
+      app.appendChild(gameContainer);
+      createOnlineGamePage(gameContainer, () => navigateTo('/tournament'));
     });
     
 

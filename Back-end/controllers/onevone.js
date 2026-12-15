@@ -57,4 +57,24 @@ async function updateOneVOneMatchResult(matchId, player1Score, player2Score) {
     return { success: true };
 }
 
-module.exports = { createOneVOneMatch, updateOneVOneMatchResult };
+// Save a finished online match. The two history rows are created with the same
+// helper as a local 1v1, then both are filled in by id, so the result appears
+// on both players' dashboards like any other 1v1.
+const fillOnlineRows = db.transaction((rows) => {
+    const update = db.prepare(`UPDATE game_history SET user_score = ?, opponent_score = ?, winner_id = ?, loser_id = ?, played_at = CURRENT_TIMESTAMP, result = 'finished' WHERE id = ?`);
+    for (const row of rows) {
+        update.run(row.userScore, row.opponentScore, row.winnerId, row.loserId, row.id);
+    }
+});
+
+async function saveOnlineMatchResult(player1Id, player2Id, player1Score, player2Score, winnerId) {
+    const { matchId, mirrorMatchId } = await createOneVOneMatch(player1Id, player2Id);
+    const loserId = winnerId === player1Id ? player2Id : player1Id;
+    fillOnlineRows([
+        { id: matchId, userScore: player1Score, opponentScore: player2Score, winnerId, loserId },
+        { id: mirrorMatchId, userScore: player2Score, opponentScore: player1Score, winnerId, loserId }
+    ]);
+    return { matchId, mirrorMatchId };
+}
+
+module.exports = { createOneVOneMatch, updateOneVOneMatchResult, saveOnlineMatchResult };

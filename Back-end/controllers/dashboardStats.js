@@ -33,7 +33,7 @@ function getDashboardStats(userId) {
   // hanieh wrote: Aggregate stats for dashboard
   console.log('[DEBUG] getDashboardStats called for userId:', userId);
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
-  console.log('[DEBUG] Fetched user:', user);
+  console.log('[DEBUG] Fetched user:', user ? { id: user.id, username: user.username } : null);
   if (!user) throw new Error('User not found');
   // Fetch matches where user is either user_id or opponent_id
   const matches = db.prepare('SELECT * FROM game_history WHERE user_id = ? OR opponent_id = ? ORDER BY played_at DESC').all(userId, userId);

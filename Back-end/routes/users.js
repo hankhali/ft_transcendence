@@ -63,7 +63,7 @@ fastify.post('/login', async (request, reply) => {
     try{
         // hanieh debug: log login request
         const { username, password } = request.body;
-        console.log('[hanieh debug] login request:', { username, password });
+        console.log('[hanieh debug] login request for user:', username);
         const userData = await userLogIn(username, password);
         // update status in DB
         db.prepare(`UPDATE users SET current_status = 'online', last_seen = CURRENT_TIMESTAMP WHERE id = ?`).run(userData.userId);
@@ -270,7 +270,7 @@ fastify.get('/friends-status/:userId', { preHandler: [fastify.authenticate] }, a
     // hanieh did it: PATCH /me to update user profile
     fastify.patch('/me', { preHandler: [fastify.authenticate] }, async (request, reply) => {
         // hanieh debug: log request.body for troubleshooting
-        console.log('[hanieh debug] PATCH /me request.body:', request.body);
+        console.log('[hanieh debug] PATCH /me fields:', Object.keys(request.body || {}));
         try {
             const userId = request.user.id;
             // Accept both legacy and new frontend payloads

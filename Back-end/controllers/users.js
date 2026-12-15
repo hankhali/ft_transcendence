@@ -91,7 +91,7 @@ async function userLogIn(username, password){
     //search for user in database
     const stmt = db.prepare(`SELECT id, username, password FROM users WHERE username = ?`);
     const user = stmt.get(username); //for a single row
-    console.log('[hanieh debug] userLogIn fetched user:', user);
+    console.log('[hanieh debug] userLogIn fetched user:', user ? { id: user.id, username: user.username } : null);
     if(!user){
         throw new Error('Invalid username or password');
     }

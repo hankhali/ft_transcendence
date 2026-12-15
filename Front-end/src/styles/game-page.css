@@ -303,10 +303,10 @@
   font-size: 4rem;
   color: #ffd700;
   margin-bottom: 1rem;
-  animation: bounce 1s infinite;
+  animation: iconBounce 1s infinite;
 }
 
-@keyframes bounce {
+@keyframes iconBounce {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
 }

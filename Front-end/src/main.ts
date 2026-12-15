@@ -11,6 +11,7 @@ import { createOnlineGamePage } from "./onlineGame";
 import { apiService } from "./services/api";
 import { escapeHtml } from "./utils/escapeHtml";
 import { runPageCleanups } from "./utils/pageCleanup";
+import { startBackgroundBall } from "./utils/backgroundBall";
 
 // Global variables for message display
 window.messageTimeout = null;
@@ -2287,6 +2288,7 @@ function renderGameRoute(): HTMLElement {
 // Initial page load
 document.addEventListener("DOMContentLoaded", async () => {
   console.log('[App] DOM fully loaded, initializing application...');
+  startBackgroundBall();
   
   // Initialize translation system
   console.log('[App] Initializing translation system...');

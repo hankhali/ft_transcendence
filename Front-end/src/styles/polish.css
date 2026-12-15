@@ -1072,6 +1072,43 @@ body .tournament-container .selection-buttons .confirm-selection-button {
   outline-offset: 3px;
 }
 
+/* ---------- Background ball ---------- */
+
+/* Moved by utils/backgroundBall.ts with transform only; stays in the
+   background layer, under all page content */
+.background-animation-container .ball {
+  left: 0;
+  top: 0;
+  bottom: auto;
+  animation: none;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Hidden until the script has placed it, so it never flashes in the corner */
+.background-animation-container .ball:not([data-floating]) {
+  opacity: 0;
+}
+
+/* The floor shadow belonged to the old up-and-down bounce */
+.background-animation-container .ball-shadow {
+  display: none;
+}
+
+.background-animation-container .ball-trail-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 255, 255, 0.55) 0%, rgba(138, 43, 226, 0.25) 55%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  z-index: 4;
+}
+
 /* ---------- Screen-reader-only text (live regions) ---------- */
 
 .hidden-visually {

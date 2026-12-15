@@ -121,7 +121,7 @@ Online multiplayer and later UI improvements were added by Hanieh Khaled.
 
 ## Live demo
 
-https://ft-transcendence.onrender.com
+https://ft-transcendence-kfw2.onrender.com
 
 Log in with `demo1` / `demo1234` in one window and `demo2` / `demo1234` in another (for example a private window), then click Play online in both to play against yourself.
 

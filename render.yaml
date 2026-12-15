@@ -23,7 +23,7 @@ services:
       # The public URL of this service. If Render gives the service a
       # different address, change this value in the dashboard.
       - key: FRONTEND_URL
-        value: https://ft-transcendence.onrender.com
+        value: https://ft-transcendence-kfw2.onrender.com
       # Google sign-in is optional. To turn it on, add GOOGLE_CLIENT_ID and
       # GOOGLE_CLIENT_SECRET in the dashboard. Without them the Google button
       # is hidden.

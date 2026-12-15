@@ -1,12 +1,12 @@
-FROM node:18-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 
 # Copy package files first for better caching
-COPY package*.json ./
+COPY package*.json .npmrc ./
 
 # Install dependencies with optimizations
-RUN npm install --only=production --no-audit --no-fund
+RUN npm ci --omit=dev --no-audit --no-fund
 
 # Copy source code
 COPY . .

@@ -1,5 +1,5 @@
 # Frontend builder stage
-FROM node:18-alpine AS frontend-builder
+FROM node:22-alpine AS frontend-builder
 WORKDIR /app
 COPY ./Front-end/package*.json ./
 RUN npm install --no-audit --no-fund

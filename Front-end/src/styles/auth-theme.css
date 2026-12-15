@@ -1,0 +1,429 @@
+/*
+ * Login and register cards.
+ * Dark translucent card with a thin neon border, same palette and title font
+ * as the home page. Rules are scoped to #app .auth-page .auth-card so they win
+ * over the older, more general form styles without touching other pages.
+ */
+
+#app .auth-page .auth-card {
+  --auth-cyan: #00e6ff;
+  --auth-magenta: #ff00ff;
+  --auth-text: #e0e0ff;
+  --auth-muted: #b4b6e8;
+  --auth-error: #ff8a8a;
+
+  position: relative;
+  width: calc(100% - 2rem);
+  max-width: 440px;
+  margin: 2.5rem auto;
+  padding: 2.5rem 2.25rem 2rem;
+  box-sizing: border-box;
+  background: rgba(8, 8, 32, 0.88);
+  border: 1px solid rgba(0, 230, 255, 0.45);
+  border-radius: 20px;
+  box-shadow:
+    0 0 24px rgba(0, 230, 255, 0.18),
+    0 0 60px rgba(255, 0, 255, 0.08),
+    inset 0 0 30px rgba(0, 230, 255, 0.04);
+  color: var(--auth-text);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  overflow: visible;
+}
+
+/* The old animated gradient layer is what painted the card pink and purple */
+#app .auth-page .auth-card::before {
+  content: none;
+}
+
+/* Title: same font and gradient as the NEON PONG heading */
+#app .auth-page .auth-card .form-title {
+  position: relative;
+  margin: 0 0 2rem;
+  padding-bottom: 0.9rem;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  background: linear-gradient(135deg, var(--auth-cyan), var(--auth-magenta));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 8px rgba(0, 230, 255, 0.45));
+}
+
+#app .auth-page .auth-card .form-title::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 72px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--auth-cyan), transparent);
+}
+
+/* Fields */
+#app .auth-page .auth-card .auth-field {
+  margin-bottom: 0.35rem;
+}
+
+#app .auth-page .auth-card .form-label {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--auth-muted);
+}
+
+#app .auth-page .auth-card .form-input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  padding: 0 1rem;
+  box-sizing: border-box;
+  font-size: 0.95rem;
+  color: var(--auth-text);
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(0, 230, 255, 0.3);
+  border-radius: 12px;
+  box-shadow: none;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+#app .auth-page .auth-card .form-input::placeholder {
+  color: #9c9ed0;
+  font-style: normal;
+  opacity: 1;
+}
+
+#app .auth-page .auth-card .form-input:hover {
+  border-color: rgba(0, 230, 255, 0.5);
+}
+
+#app .auth-page .auth-card .form-input:focus {
+  border-color: var(--auth-cyan);
+  background: rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 0 3px rgba(0, 230, 255, 0.25), 0 0 16px rgba(0, 230, 255, 0.35);
+}
+
+#app .auth-page .auth-card .form-input[aria-invalid="true"] {
+  border-color: var(--auth-error);
+}
+
+#app .auth-page .auth-card .form-input[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.25), 0 0 14px rgba(255, 107, 107, 0.3);
+}
+
+/* Browser autofill would otherwise paint the inputs pale yellow or blue */
+#app .auth-page .auth-card .form-input:-webkit-autofill {
+  -webkit-text-fill-color: var(--auth-text);
+  -webkit-box-shadow: 0 0 0 1000px #05051a inset;
+  caret-color: var(--auth-text);
+}
+
+/* Error line under each field. It keeps its height so the form doesn't jump. */
+#app .auth-page .auth-card .auth-field-error {
+  min-height: 1.2rem;
+  margin: 0.35rem 0 0.5rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--auth-error);
+}
+
+#app .auth-page .auth-card .auth-field-error:not(:empty)::before,
+#app .auth-page .auth-card .auth-form-error:not(:empty)::before {
+  content: '\f071';
+  font-family: 'Font Awesome 6 Free';
+  font-weight: 900;
+  margin-right: 0.4em;
+}
+
+#app .auth-page .auth-card .auth-form-error {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--auth-error);
+}
+
+#app .auth-page .auth-card .auth-form-error:empty {
+  display: none;
+}
+
+/* Buttons share one shape: full width, pill, same height */
+#app .auth-page .auth-card .primary-button,
+#app .auth-page .auth-card .secondary-button,
+#app .auth-page .auth-card .google-signin-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 0.75rem 1.25rem;
+  box-sizing: border-box;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transform: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+#app .auth-page .auth-card .primary-button::before,
+#app .auth-page .auth-card .secondary-button::before {
+  content: none;
+}
+
+#app .auth-page .auth-card .primary-button {
+  margin-top: 0.5rem;
+  background: linear-gradient(90deg, var(--auth-cyan), #00b3ff);
+  color: #03121f !important;
+  border: none;
+  box-shadow: 0 0 18px rgba(0, 230, 255, 0.45);
+  text-shadow: none;
+}
+
+#app .auth-page .auth-card .primary-button:hover {
+  background: linear-gradient(90deg, #5ff0ff, var(--auth-cyan));
+  box-shadow: 0 0 26px rgba(0, 230, 255, 0.7);
+  transform: translateY(-1px);
+}
+
+#app .auth-page .auth-card .primary-button:active {
+  transform: translateY(0);
+}
+
+#app .auth-page .auth-card .primary-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
+
+#app .auth-page .auth-card .secondary-button {
+  margin-top: 0.75rem;
+  background: transparent;
+  color: var(--auth-cyan);
+  border: 1px solid rgba(0, 230, 255, 0.55);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+#app .auth-page .auth-card .secondary-button:hover {
+  background: rgba(0, 230, 255, 0.08);
+  border-color: var(--auth-cyan);
+  box-shadow: 0 0 14px rgba(0, 230, 255, 0.3);
+  color: #ffffff;
+}
+
+/* Google button in Google's dark style, shaped like the other buttons */
+#app .auth-page .auth-card .google-signin-button {
+  background: #131314;
+  color: #e3e3e3;
+  border: 1px solid #8e918f;
+  box-shadow: none;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-size: 0.95rem;
+}
+
+#app .auth-page .auth-card .google-signin-button svg {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+#app .auth-page .auth-card .google-signin-button:hover {
+  border-color: var(--auth-cyan);
+  box-shadow: 0 0 14px rgba(0, 230, 255, 0.3);
+}
+
+/* Clear keyboard focus on every button and the link */
+#app .auth-page .auth-card .primary-button:focus-visible,
+#app .auth-page .auth-card .secondary-button:focus-visible,
+#app .auth-page .auth-card .google-signin-button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* "OR" divider */
+#app .auth-page .auth-card .auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 1.25rem 0;
+}
+
+#app .auth-page .auth-card .auth-divider::before,
+#app .auth-page .auth-card .auth-divider::after {
+  content: '';
+  flex: 1;
+  max-width: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0, 230, 255, 0.4), transparent);
+}
+
+#app .auth-page .auth-card .auth-divider span {
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--auth-muted);
+}
+
+/* "Don't have an account? Create one" line */
+#app .auth-page .auth-card .toggle-text-container {
+  margin: 1.5rem 0 0;
+  font-family: inherit;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--auth-muted);
+}
+
+#app .auth-page .auth-card .toggle-text {
+  margin-right: 0.35rem;
+}
+
+#app .auth-page .auth-card .toggle-link {
+  color: var(--auth-cyan);
+  -webkit-text-fill-color: var(--auth-cyan);
+  background: none;
+  font-weight: 600;
+  text-decoration: none;
+  text-shadow: 0 0 8px rgba(0, 230, 255, 0.35);
+  border-radius: 4px;
+}
+
+#app .auth-page .auth-card .toggle-link::after {
+  content: none;
+}
+
+#app .auth-page .auth-card .toggle-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transform: none;
+}
+
+#app .auth-page .auth-card .toggle-link:focus-visible {
+  outline: 2px solid var(--auth-cyan);
+  outline-offset: 3px;
+  text-decoration: underline;
+}
+
+/* Phones */
+@media (max-width: 480px) {
+  #app .auth-page .auth-card {
+    width: calc(100% - 1.5rem);
+    margin: 1.5rem auto;
+    padding: 2rem 1.25rem 1.5rem;
+    border-radius: 16px;
+  }
+
+  #app .auth-page .auth-card .form-title {
+    font-size: 1.15rem;
+    margin-bottom: 1.5rem;
+  }
+
+  #app .auth-page .auth-card .primary-button,
+  #app .auth-page .auth-card .secondary-button,
+  #app .auth-page .auth-card .google-signin-button {
+    font-size: 0.85rem !important;
+    padding: 0.7rem 1rem !important;
+  }
+}
+
+/* High-contrast mode: plain black and white, green accents and focus, orange errors */
+body.high-contrast #app .auth-page .auth-card {
+  background: #000000;
+  border: 2px solid #ffffff;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body.high-contrast #app .auth-page .auth-card .form-title {
+  background: none;
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+  filter: none;
+}
+
+body.high-contrast #app .auth-page .auth-card .form-title::after {
+  background: #00ff00;
+}
+
+body.high-contrast #app .auth-page .auth-card .form-label,
+body.high-contrast #app .auth-page .auth-card .toggle-text-container,
+body.high-contrast #app .auth-page .auth-card .auth-divider span {
+  color: #ffffff;
+}
+
+body.high-contrast #app .auth-page .auth-card .form-input {
+  background: #000000;
+  color: #ffffff;
+}
+
+body.high-contrast #app .auth-page .auth-card .form-input::placeholder {
+  color: #d0d0d0;
+}
+
+/* Focus uses the site's high-contrast outline (green, from style.css) */
+body.high-contrast #app .auth-page .auth-card .form-input:focus {
+  box-shadow: none;
+  outline: 3px solid #00ff00;
+  outline-offset: 2px;
+}
+
+body.high-contrast #app .auth-page .auth-card .auth-field-error,
+body.high-contrast #app .auth-page .auth-card .auth-form-error {
+  color: #ffa500;
+  font-weight: 700;
+}
+
+body.high-contrast #app .auth-page .auth-card .primary-button,
+body.high-contrast #app .auth-page .auth-card .secondary-button,
+body.high-contrast #app .auth-page .auth-card .google-signin-button {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #00ff00 !important;
+  box-shadow: none !important;
+}
+
+body.high-contrast #app .auth-page .auth-card .google-signin-button {
+  border-color: #ffffff !important;
+}
+
+body.high-contrast #app .auth-page .auth-card .auth-divider::before,
+body.high-contrast #app .auth-page .auth-card .auth-divider::after {
+  background: #ffffff;
+}
+
+body.high-contrast #app .auth-page .auth-card .toggle-link {
+  color: #00ff00;
+  -webkit-text-fill-color: #00ff00;
+  text-shadow: none;
+  text-decoration: underline;
+}
+
+body.high-contrast #app .auth-page .auth-card .form-input[aria-invalid="true"] {
+  border-color: #ffa500 !important;
+}

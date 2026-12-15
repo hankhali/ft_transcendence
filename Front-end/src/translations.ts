@@ -247,6 +247,22 @@ export interface Translations {
       hasAccount: string;
       signIn: string;
     };
+    form: {
+      emailPlaceholder: string;
+      usernamePlaceholder: string;
+      passwordPlaceholder: string;
+      confirmPlaceholder: string;
+      or: string;
+      google: string;
+      required: string;
+      invalidEmail: string;
+      passwordsMismatch: string;
+      taken: string;
+      invalidCredentials: string;
+      passwordRules: string;
+      usernameTooLong: string;
+      genericError: string;
+    };
   };
 
   // Common
@@ -527,6 +543,22 @@ export const translations: Record<string, Translations> = {
         backToHome: "BACK TO HOME",
         hasAccount: "Already have an account?",
         signIn: "Sign in to existing ACCOUNT"
+      },
+      form: {
+        emailPlaceholder: "Enter your email",
+        usernamePlaceholder: "Enter your username",
+        passwordPlaceholder: "Enter your password",
+        confirmPlaceholder: "Repeat your password",
+        or: "or",
+        google: "Sign in with Google",
+        required: "This field is required.",
+        invalidEmail: "Enter a valid email address.",
+        passwordsMismatch: "Passwords do not match.",
+        taken: "That username or email is already registered.",
+        invalidCredentials: "Wrong username or password.",
+        passwordRules: "Use at least 8 characters with upper and lower case letters, a number and one of @$!%*?&",
+        usernameTooLong: "Usernames can be at most 15 characters.",
+        genericError: "Something went wrong. Please try again."
       }
     },
     common: {
@@ -802,6 +834,22 @@ export const translations: Record<string, Translations> = {
         backToHome: "RETOUR À L'ACCUEIL",
         hasAccount: "Vous avez déjà un compte ?",
         signIn: "Se connecter au COMPTE existant"
+      },
+      form: {
+        emailPlaceholder: "Entrez votre email",
+        usernamePlaceholder: "Entrez votre nom d'utilisateur",
+        passwordPlaceholder: "Entrez votre mot de passe",
+        confirmPlaceholder: "Répétez votre mot de passe",
+        or: "ou",
+        google: "Se connecter avec Google",
+        required: "Ce champ est obligatoire.",
+        invalidEmail: "Entrez une adresse email valide.",
+        passwordsMismatch: "Les mots de passe ne correspondent pas.",
+        taken: "Ce nom d'utilisateur ou cet email est déjà utilisé.",
+        invalidCredentials: "Nom d'utilisateur ou mot de passe incorrect.",
+        passwordRules: "Au moins 8 caractères, avec majuscules, minuscules, un chiffre et un de @$!%*?&",
+        usernameTooLong: "Le nom d'utilisateur ne peut pas dépasser 15 caractères.",
+        genericError: "Une erreur est survenue. Veuillez réessayer."
       }
     },
     common: {
@@ -1077,6 +1125,22 @@ export const translations: Record<string, Translations> = {
         backToHome: "VOLVER AL INICIO",
         hasAccount: "¿Ya tienes una cuenta?",
         signIn: "Iniciar sesión en CUENTA existente"
+      },
+      form: {
+        emailPlaceholder: "Introduce tu email",
+        usernamePlaceholder: "Introduce tu nombre de usuario",
+        passwordPlaceholder: "Introduce tu contraseña",
+        confirmPlaceholder: "Repite tu contraseña",
+        or: "o",
+        google: "Iniciar sesión con Google",
+        required: "Este campo es obligatorio.",
+        invalidEmail: "Introduce un email válido.",
+        passwordsMismatch: "Las contraseñas no coinciden.",
+        taken: "Ese nombre de usuario o email ya está registrado.",
+        invalidCredentials: "Usuario o contraseña incorrectos.",
+        passwordRules: "Al menos 8 caracteres, con mayúsculas, minúsculas, un número y uno de @$!%*?&",
+        usernameTooLong: "El nombre de usuario puede tener como máximo 15 caracteres.",
+        genericError: "Algo salió mal. Inténtalo de nuevo."
       }
     },
     common: {

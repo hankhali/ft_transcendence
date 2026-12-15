@@ -1,5 +1,6 @@
 import "./styles/style.css"; // Ensure your CSS is imported
 import "./styles/game-page.css"; // Game page styles
+import "./styles/auth-theme.css"; // Login and register cards
 import { createProfileSettings } from "./components/ProfileSettings";
 import { showTournamentBracketModal } from './components/TournamentModal';
 import { createFriendsSection } from "./components/FriendsSection";
@@ -1141,52 +1142,31 @@ function showAIDifficultyModal(): void {
 // Combined Login/Register Page
 function renderAuthPage(isLogin = true): HTMLElement {
   const t = languageManager.getTranslations();
+  const f = t.auth.form;
   const authPage = document.createElement("div");
-  authPage.className = "page content-section";
+  authPage.className = "page content-section auth-page";
   authPage.id = isLogin ? "login" : "register";
   authPage.setAttribute("role", "main");
-  
+
   const formContainer = document.createElement("div");
-  formContainer.className = "form-container";
-  
-  // Toggle between login/register
+  formContainer.className = "form-container auth-card";
+
+  // Link to switch between login and register
   const toggleText = document.createElement("p");
   toggleText.className = "text-center mt-4";
-  const toggleLink = document.createElement("a");
-  toggleLink.href = "#";
-  toggleLink.className = "text-blue-500 hover:underline";
-  toggleLink.textContent = isLogin ? t.auth.login.createAccount : t.auth.register.signIn;
-  toggleLink.addEventListener("click", (e: Event) => {
-    e.preventDefault();
-    const newPath = isLogin ? "/register" : "/login";
-    navigateTo(newPath);
-  });
-  // Create container for the toggle text
   const toggleContainer = document.createElement('div');
   toggleContainer.className = 'toggle-text-container';
-  
-  // Create the text node with proper styling
   const textNode = document.createElement('span');
   textNode.className = 'toggle-text';
   textNode.textContent = isLogin ? t.auth.login.noAccount : t.auth.register.hasAccount;
-  
-  // Style the toggle link
-  toggleLink.className = 'toggle-link neon-text';
-  toggleLink.style.marginLeft = '4px';
-  toggleLink.style.textDecoration = 'none';
-  toggleLink.style.transition = 'all 0.3s ease';
-  toggleLink.style.fontWeight = '600';
-  
-  // Add hover effect
-  toggleLink.addEventListener('mouseenter', () => {
-    toggleLink.style.textShadow = '0 0 10px rgba(99, 102, 241, 0.8)';
+  const toggleLink = document.createElement("a");
+  toggleLink.href = isLogin ? "/register" : "/login";
+  toggleLink.className = 'toggle-link';
+  toggleLink.textContent = isLogin ? t.auth.login.createAccount : t.auth.register.signIn;
+  toggleLink.addEventListener("click", (e: Event) => {
+    e.preventDefault();
+    navigateTo(isLogin ? "/register" : "/login");
   });
-  
-  toggleLink.addEventListener('mouseleave', () => {
-    toggleLink.style.textShadow = 'none';
-  });
-  
-  // Append elements
   toggleContainer.appendChild(textNode);
   toggleContainer.appendChild(toggleLink);
   toggleText.appendChild(toggleContainer);
@@ -1195,110 +1175,96 @@ function renderAuthPage(isLogin = true): HTMLElement {
   const title = document.createElement("h2");
   title.className = "form-title";
   title.textContent = isLogin ? t.auth.login.title : t.auth.register.title;
-  
+
   // Form element
   const form = document.createElement("form");
+  form.className = "auth-form";
   form.noValidate = true;
 
-  let emailInput: HTMLInputElement | null = null;
-  if (!isLogin) {
-    const emailLabel = document.createElement("label");
-    emailLabel.className = "form-label";
-    emailLabel.textContent = t.auth.register.email;
-    emailInput = document.createElement("input");
-    emailInput.type = "email";
-    emailInput.className = "form-input";
-    emailInput.required = true;
-    emailInput.placeholder = "Enter your email";
-    form.appendChild(emailLabel);
-    form.appendChild(emailInput);
-  }
+  // Each field is a label, an input and an error line right under the input.
+  const fieldErrors = new Map<HTMLInputElement, HTMLElement>();
+  const setFieldError = (input: HTMLInputElement, message: string) => {
+    const errorEl = fieldErrors.get(input);
+    if (!errorEl) return;
+    errorEl.textContent = message;
+    if (message) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  };
+  const createField = (id: string, labelText: string, type: string, placeholder: string, autocomplete: string): HTMLInputElement => {
+    const field = document.createElement("div");
+    field.className = "auth-field";
+    const label = document.createElement("label");
+    label.className = "form-label";
+    label.htmlFor = id;
+    label.textContent = labelText;
+    const input = document.createElement("input");
+    input.id = id;
+    input.type = type;
+    input.className = "form-input";
+    input.required = true;
+    input.placeholder = placeholder;
+    input.setAttribute("autocomplete", autocomplete);
+    const error = document.createElement("p");
+    error.id = `${id}-error`;
+    error.className = "auth-field-error";
+    error.setAttribute("aria-live", "polite");
+    input.setAttribute("aria-describedby", error.id);
+    input.addEventListener("input", () => setFieldError(input, ""));
+    fieldErrors.set(input, error);
+    field.appendChild(label);
+    field.appendChild(input);
+    field.appendChild(error);
+    form.appendChild(field);
+    return input;
+  };
 
-  // Username field (always shown)
-  const usernameLabel = document.createElement("label");
-  usernameLabel.className = "form-label";
-  usernameLabel.textContent = isLogin ? t.auth.login.username : t.auth.register.username;
-  const usernameInput = document.createElement("input");
-  usernameInput.type = "text";
-  usernameInput.className = "form-input";
-  usernameInput.required = true;
-  usernameInput.placeholder = "Write your username";
-  
-  // Password field (always shown)
-  const passwordLabel = document.createElement("label");
-  passwordLabel.className = "form-label";
-  passwordLabel.textContent = isLogin ? t.auth.login.password : t.auth.register.password;
-  const passwordInput = document.createElement("input");
-  passwordInput.type = "password";
-  passwordInput.className = "form-input";
-  passwordInput.required = true;
-  passwordInput.placeholder = "Enter your password";
+  const emailInput = isLogin
+    ? null
+    : createField("auth-email", t.auth.register.email, "email", f.emailPlaceholder, "email");
+  const usernameInput = createField(
+    "auth-username",
+    isLogin ? t.auth.login.username : t.auth.register.username,
+    "text", f.usernamePlaceholder, "username");
+  const passwordInput = createField(
+    "auth-password",
+    isLogin ? t.auth.login.password : t.auth.register.password,
+    "password", f.passwordPlaceholder, isLogin ? "current-password" : "new-password");
+  const confirmPasswordInput = isLogin
+    ? null
+    : createField("auth-confirm-password", t.auth.register.confirmPassword, "password", f.confirmPlaceholder, "new-password");
 
-  // Confirm Password (only for registration)
-  let confirmPasswordInput: HTMLInputElement | null = null;
-  let confirmLabel: HTMLLabelElement | null = null;
-  if (!isLogin) {
-    confirmLabel = document.createElement("label");
-    confirmLabel.className = "form-label";
-    confirmLabel.textContent = t.auth.register.confirmPassword;
-    confirmPasswordInput = document.createElement("input");
-    confirmPasswordInput.type = "password";
-    confirmPasswordInput.className = "form-input";
-    confirmPasswordInput.required = true;
-    confirmPasswordInput.placeholder = "Confirm your password";
-  }
+  // Errors that don't belong to one field (network problems and the like)
+  const formError = document.createElement("p");
+  formError.className = "auth-form-error";
+  formError.setAttribute("role", "alert");
 
   // Submit button
   const submitButton = document.createElement("button");
   submitButton.type = "submit";
-  submitButton.className = "primary-button w-full";
+  submitButton.className = "primary-button w-full auth-submit";
   submitButton.textContent = isLogin ? t.auth.login.button : t.auth.register.button;
 
   // Back button
   const backButton = document.createElement("button");
   backButton.type = "button";
-  backButton.className = "secondary-button w-full mt-2";
+  backButton.className = "secondary-button w-full mt-2 auth-back";
   backButton.textContent = isLogin ? t.auth.login.backToHome : t.auth.register.backToHome;
   backButton.addEventListener("click", () => navigateTo("/"));
 
-  // Add elements to form in the correct order
-  if (!isLogin) {
-    // Email field is already added for registration
-    form.appendChild(document.createElement('br'));
-  }
-  
-  // Add username
-  form.appendChild(usernameLabel);
-  form.appendChild(usernameInput);
-  form.appendChild(document.createElement('br'));
-  
-  // Add password
-  form.appendChild(passwordLabel);
-  form.appendChild(passwordInput);
-  
-  // Add confirm password for registration
-  if (!isLogin && confirmPasswordInput && confirmLabel) {
-    form.appendChild(document.createElement('br'));
-    form.appendChild(confirmLabel);
-    form.appendChild(confirmPasswordInput);
-  }
-  
-  if (isLogin) {
-    form.appendChild(document.createElement('br'));
-  }
-    // Google Sign-In button
+  // Google Sign-In button
   const googleSignInButton = document.createElement("button");
   googleSignInButton.type = "button";
   googleSignInButton.className = "google-signin-button";
   googleSignInButton.innerHTML = `
-    <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+    <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
       <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
       <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
       <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
     </svg>
-    Sign in with Google
+    <span></span>
   `;
+  (googleSignInButton.querySelector("span") as HTMLElement).textContent = f.google;
   googleSignInButton.addEventListener("click", () => {
     window.location.href = "/auth/google";
   });
@@ -1306,8 +1272,11 @@ function renderAuthPage(isLogin = true): HTMLElement {
   // Divider
   const divider = document.createElement("div");
   divider.className = "auth-divider";
-  divider.innerHTML = `<span>or</span>`;
+  const dividerText = document.createElement("span");
+  dividerText.textContent = f.or;
+  divider.appendChild(dividerText);
 
+  form.appendChild(formError);
   form.appendChild(submitButton);
   form.appendChild(divider);
   form.appendChild(googleSignInButton);
@@ -1325,70 +1294,107 @@ function renderAuthPage(isLogin = true): HTMLElement {
       }
     })
     .catch(() => { /* keep it hidden */ });
-  
+
   formContainer.appendChild(title);
   formContainer.appendChild(form);
   formContainer.appendChild(toggleText);
-  
+
   authPage.appendChild(formContainer);
   authPage.appendChild(createFooter());
+
+  const allInputs = [emailInput, usernameInput, passwordInput, confirmPasswordInput]
+    .filter((input): input is HTMLInputElement => input !== null);
+
+  const clearErrors = () => {
+    allInputs.forEach(input => setFieldError(input, ""));
+    formError.textContent = "";
+  };
+
+  // Put a server error under the field it is about, in the current language when we know it.
+  const showServerError = (message: string | null | undefined) => {
+    const text = (message || "").toLowerCase();
+    let input: HTMLInputElement | null = null;
+    let shown = message || f.genericError;
+    if (text.includes("invalid username or password")) {
+      input = passwordInput; shown = f.invalidCredentials;
+    } else if (text.includes("already exists") || text.includes("already taken")) {
+      input = usernameInput; shown = f.taken;
+    } else if (text.includes("username cannot exceed")) {
+      input = usernameInput; shown = f.usernameTooLong;
+    } else if (text.includes("password must")) {
+      input = passwordInput; shown = f.passwordRules;
+    } else if (text.includes("email") && emailInput) {
+      input = emailInput; shown = f.invalidEmail;
+    } else if (text.includes("all fields are required")) {
+      shown = f.required;
+    }
+    if (input) {
+      setFieldError(input, shown);
+      input.focus();
+    } else {
+      formError.textContent = shown;
+    }
+  };
 
   // Form submission
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    
-    if (!isLogin && passwordInput.value !== confirmPasswordInput?.value) {
-      showMessage("Passwords do not match", "error");
+    clearErrors();
+
+    // Check the fields before calling the server
+    allInputs.forEach(input => {
+      if (!input.value.trim()) setFieldError(input, f.required);
+    });
+    if (emailInput && emailInput.value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())) {
+      setFieldError(emailInput, f.invalidEmail);
+    }
+    if (confirmPasswordInput && confirmPasswordInput.value && passwordInput.value !== confirmPasswordInput.value) {
+      setFieldError(confirmPasswordInput, f.passwordsMismatch);
+    }
+    // Focus the topmost field with a problem
+    const firstInvalid = allInputs.find(input => input.getAttribute("aria-invalid") === "true");
+    if (firstInvalid) {
+      firstInvalid.focus();
       return;
     }
 
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value;
     showLoading();
+    submitButton.disabled = true;
     try {
       if (isLogin) {
-        // Call backend login endpoint
-        if (usernameInput.value.trim() && passwordInput.value.trim()) {
-          const username = usernameInput.value.trim();
-          const password = passwordInput.value;
-          const res = await apiService.users.login(username, password);
-          if (res.error || !res.data) {
-            showMessage(res.error || 'Login failed', 'error');
-          } else {
-            // Use returned data from API response
-            const data = res.data as any;
-            handleLogin(data.username || username, data.token, data.userId);
-            showMessage('Login successful', 'success');
-          }
+        const res = await apiService.users.login(username, password);
+        if (res.error || !res.data) {
+          showServerError(res.error);
         } else {
-          showMessage("Please enter both username and password", "error");
+          // Use returned data from API response
+          const data = res.data as any;
+          handleLogin(data.username || username, data.token, data.userId);
+          showMessage('Login successful', 'success');
         }
       } else if (emailInput) {
-        // Call backend registration endpoint
-        if (usernameInput.value.trim() && passwordInput.value.trim() && emailInput.value.trim()) {
-          const username = usernameInput.value.trim();
-          const password = passwordInput.value;
-          const email = emailInput.value.trim();
-          const res = await apiService.users.register(username, password, email);
-          if (res.error || !res.data) {
-            showMessage(res.error || 'Registration failed', 'error');
-          } else {
-            // Registration succeeded; auto-login with same credentials
-            const loginRes = await apiService.users.login(username, password);
-            if (loginRes.error || !loginRes.data) {
-              showMessage(loginRes.error || 'Auto-login failed after registration', 'error');
-            } else {
-              const loginData = loginRes.data as any;
-              handleLogin(username, loginData.token, loginData.userId);
-              showMessage('Registration & login successful!', 'success');
-            }
-          }
+        const email = emailInput.value.trim();
+        const res = await apiService.users.register(username, password, email);
+        if (res.error || !res.data) {
+          showServerError(res.error);
         } else {
-          showMessage("Please fill in all fields", "error");
+          // Registration succeeded; auto-login with same credentials
+          const loginRes = await apiService.users.login(username, password);
+          if (loginRes.error || !loginRes.data) {
+            formError.textContent = loginRes.error || f.genericError;
+          } else {
+            const loginData = loginRes.data as any;
+            handleLogin(username, loginData.token, loginData.userId);
+            showMessage('Registration & login successful!', 'success');
+          }
         }
       }
     } catch (error) {
       console.error("Auth error:", error);
-      showMessage("An error occurred. Please try again.", "error");
+      formError.textContent = f.genericError;
     } finally {
+      submitButton.disabled = false;
       hideLoading();
     }
   });

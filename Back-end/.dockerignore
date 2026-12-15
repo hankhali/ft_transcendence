@@ -1,0 +1,10 @@
+# Build context for Back-end/Dockerfile
+.git
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+**/*.db
+**/*.db-*
+**/*.log

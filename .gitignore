@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Environment files (secrets)
+.env
+.env.*
+!.env.example
+
+# Databases
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Uploaded images (keep the default avatars the app ships with)
+Back-end/uploads/*
+!Back-end/uploads/default.jpg
+!Back-end/uploads/ai-avatar.svg
+
+# Logs and OS files
+*.log
+.DS_Store

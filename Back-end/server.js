@@ -15,11 +15,21 @@ const fastify = require('fastify')({
     rewriteUrl: (req) => (req.url === '/api' || req.url.startsWith('/api/')) ? (req.url.slice(4) || '/') : req.url
 });
 
+// uploads/ holds the players' pictures and is not in git. The shared avatars
+// the app ships with live in assets/ and are copied in when missing (fresh
+// clone, new Docker container or a new Render instance).
+const UPLOADS_DIR = path.join(__dirname, 'uploads');
+fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+for (const name of ['default.jpg', 'ai-avatar.svg']) {
+    const target = path.join(UPLOADS_DIR, name);
+    if (!fs.existsSync(target)) fs.copyFileSync(path.join(__dirname, 'assets', name), target);
+}
+
 // Serve static files from uploads directory. Uploaded files are only ever
 // shown as images: nosniff and a locked-down CSP stop a file that pretends to
 // be an image from running as a page or script on this site.
 fastify.register(require('@fastify/static'), {
-    root: path.join(__dirname, 'uploads'),
+    root: UPLOADS_DIR,
     prefix: '/uploads/',
     setHeaders: (res) => {
         res.setHeader('X-Content-Type-Options', 'nosniff');

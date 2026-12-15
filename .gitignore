@@ -24,10 +24,8 @@ dist/
 *.p12
 *.pfx
 
-# Uploaded images (keep the default avatars the app ships with)
-Back-end/uploads/*
-!Back-end/uploads/default.jpg
-!Back-end/uploads/ai-avatar.svg
+# Players' uploaded pictures (the shipped default avatars are in Back-end/assets)
+Back-end/uploads/
 
 # Logs and OS files
 *.log

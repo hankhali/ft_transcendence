@@ -16,13 +16,13 @@ async function tournamentRoutes(fastify, options){
     //tournamentName, created_by, min_players, max_players
     fastify.post('/tournaments', { preHandler: [fastify.authenticate] }, async (request, reply) => {
         try{
-            const { name, min_players, max_players, creator_alias } = request.body;
+            const { name, min_players, max_players, creator_alias } = request.body || {};
             const created_by = request.user.id;
             const tournamentCreated = await createTournament(name, created_by, creator_alias, min_players, max_players);
-            reply.code(200).send({ message: 'Tournament created successfully', tournamentId: tournamentCreated.id });
+            return reply.code(200).send({ message: 'Tournament created successfully', tournamentId: tournamentCreated.id });
         }
         catch(error){
-            reply.code(500).send({ error: error.message });
+            return reply.code(error.statusCode || 500).send({ error: error.statusCode ? error.message : 'Something went wrong' });
         }
     });
 
@@ -59,7 +59,8 @@ async function tournamentRoutes(fastify, options){
 
             // Parse matches to get player info
             const formattedMatches = matches.map(match => {
-                const [player1, player2] = match.opponent_name.split(' vs ');
+                // opponent_name is "A vs B", with " | Winner: A" added once played
+            const [player1, player2] = String(match.opponent_name || '').split(' | ')[0].split(' vs ');
                 return {
                     matchId: match.matchId,
                     player1: { tournament_alias: player1 },

@@ -17,7 +17,7 @@ export interface ApiService {
     updateProfile: (profileData: any) => Promise<{ data: any; error: any }>;
     getMyProfile: () => Promise<{ data: any; error: any }>;
     getOthersProfile: (userId: number) => Promise<{ data: any; error: any }>;
-    deleteMyAccount: () => Promise<{ data: any; error: any }>;
+    deleteMyAccount: (password?: string) => Promise<{ data: any; error: any }>;
     searchForFriends: () => Promise<{ data: any; error: any }>;
     addFriends: (friendId: number) => Promise<{ data: any; error: any }>;
     removeFriend: (friendId: number) => Promise<{ data: any; error: any }>;

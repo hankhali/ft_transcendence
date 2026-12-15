@@ -112,6 +112,11 @@ function runMigrations() {
     {
       name: 'add_creator_alias_column',
       sql: 'ALTER TABLE tournaments ADD COLUMN creator_alias TEXT'
+    },
+    {
+      // The winner used to be written over creator_alias
+      name: 'add_champion_alias_column',
+      sql: 'ALTER TABLE tournaments ADD COLUMN champion_alias TEXT'
     }
     // Add future migrations here
   ];

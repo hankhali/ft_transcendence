@@ -1,3 +1,4 @@
+import { isTypingTarget } from './utils/pageCleanup';
 export interface GameConfig {
   canvasWidth: number;
   canvasHeight: number;
@@ -128,6 +129,10 @@ export class PongGame {
   private gameState: GameState;
   private keys: { [key: string]: boolean } = {};
   private animationId: number | null = null;
+  private destroyed = false;
+  // Kept so destroy() can remove exactly these listeners
+  private readonly handleKeyDown = (e: KeyboardEvent) => this.onKeyDown(e);
+  private readonly handleKeyUp = (e: KeyboardEvent) => { this.keys[e.key.toLowerCase()] = false; };
   private onGameEnd?: (winner: Player, gameTime: number) => void;
   private onScoreUpdate?: (player1Score: number, player2Score: number) => void;
   private nextHitCurveFor: 'player1' | 'player2' | null = null;
@@ -420,8 +425,19 @@ export class PongGame {
 
   // Private Methods
   private setupEventListeners(): void {
-    // Keyboard controls
-    document.addEventListener('keydown', (e) => {
+    document.addEventListener('keydown', this.handleKeyDown);
+    document.addEventListener('keyup', this.handleKeyUp);
+  }
+
+  // Keyboard controls
+  private onKeyDown(e: KeyboardEvent): void {
+      // A game whose page is gone stops listening
+      if (!this.canvas.isConnected) {
+        this.destroy();
+        return;
+      }
+      // Typing in a text field is not a game control
+      if (isTypingTarget(e.target)) return;
       const key = e.key.toLowerCase();
       this.keys[key] = true;
       
@@ -470,11 +486,6 @@ export class PongGame {
       if (key === 'r') {
         this.resetGame();
       }
-    });
-
-    document.addEventListener('keyup', (e) => {
-      this.keys[e.key.toLowerCase()] = false;
-    });
   }
 
   private gameLoop(): void {
@@ -2077,11 +2088,21 @@ export class PongGame {
     this.initializeAIPersonality();
   }
 
-  // Cleanup method
+  // Stop the game for good: loop, keyboard listeners and sound
   public destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
     if (this.animationId) {
       cancelAnimationFrame(this.animationId);
+      this.animationId = null;
     }
+    this.gameState.isPlaying = false;
+    document.removeEventListener('keydown', this.handleKeyDown);
+    document.removeEventListener('keyup', this.handleKeyUp);
+    if (this.audioContext && this.audioContext.state !== 'closed') {
+      this.audioContext.close().catch(() => {});
+    }
+    this.audioContext = null;
   }
 }
 

@@ -13,14 +13,16 @@ async function createOneVOneMatch(player1Id, player2Input) {
     if (typeof player2Input === 'string') {
         const user = db.prepare('SELECT id FROM users WHERE username = ?').get(player2Input);
         if (!user) {
-            throw new Error('Opponent username not found');
+            throw httpError(404, 'Opponent username not found');
         }
         player2Id = user.id;
     }
     // hanieh added: Prevent playing against self
     if (player1Id === player2Id) {
-        throw new Error('You cannot play against yourself in a 1v1 match.');
+        throw httpError(400, 'You cannot play against yourself in a 1v1 match.');
     }
+    // A match the player left before the end never gets a result: drop it
+    db.prepare(`DELETE FROM game_history WHERE user_id = ? AND round = '1v1' AND result = 'pending'`).run(player1Id);
     const insertResult = insertHistoryRow.run(player1Id, player2Id);
     return { matchId: insertResult.lastInsertRowid };
 }

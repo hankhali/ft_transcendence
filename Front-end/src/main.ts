@@ -9,6 +9,7 @@ import { create1v1GamePage, createAIGamePage } from "./gamePage.js";
 import { createOnlineGamePage } from "./onlineGame";
 import { apiService } from "./services/api";
 import { escapeHtml } from "./utils/escapeHtml";
+import { runPageCleanups } from "./utils/pageCleanup";
 
 // Global variables for message display
 window.messageTimeout = null;
@@ -187,12 +188,6 @@ function showMessage(text: string, type: "success" | "error" | "info" = "info"):
   }, 4000);
 }
 
-// Special premium design for account deletion success
-// @ts-ignore
-function showAccountDeletionSuccess() {
-  // Use the neon .message success popup instead of overlay
-  showMessage('Account deleted successfully! Redirecting...', 'success');
-}
 // Global variables for accessibility features
 let isHighContrast = false;
 let fontSizeMultiplier = 0.8;
@@ -324,18 +319,13 @@ function handleLogout(): void {
   navigateTo("/");
 }
 
-// Function to call logout API
-async function callLogoutAPI(): Promise<void> {
-  try {
-    const token = sessionStorage.getItem('token');
-    if (token) {
-      console.log('[🚪 LOGOUT] Logout completed - session cleared');
-      // No API call needed as the backend doesn't require explicit logout
-    }
-  } catch (error) {
-    console.error('[❌ LOGOUT] Logout failed:', error);
-    // Don't show error to user, just log it
-  }
+// Tell the server the player logged out, so friends see them as offline.
+// keepalive lets the request finish even though the page changes right after.
+function callLogoutAPI(): void {
+  const token = sessionStorage.getItem('token');
+  if (!token) return;
+  fetch('/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, keepalive: true })
+    .catch(() => { /* the session is cleared locally either way */ });
 }
 
 // Function to check stored login state
@@ -1120,7 +1110,7 @@ function showAIDifficultyModal(): void {
           </div>
           <h2>${t.games.loginRequired.title}</h2>
           <p>${t.games.loginRequired.description}</p>
-          <button class="login-access-btn" onclick="navigateTo('/ACCOUNT')">
+          <button type="button" class="login-access-btn">
             <span class="btn-glow"></span>
             <span class="btn-content">
               <i class="fas fa-key"></i>
@@ -1130,6 +1120,7 @@ function showAIDifficultyModal(): void {
         </div>
       </div>
     `;
+    gameModesSection.querySelector('.login-access-btn')?.addEventListener('click', () => navigateTo('/login'));
   }
   
   gamesPage.appendChild(heroSection);
@@ -1452,57 +1443,6 @@ function renderProfilePage(): HTMLElement {
   const tabContent = document.createElement("div");
   tabContent.className = "tab-content";
   
-  // Mock user data - in real app this would come from API
-  // @ts-ignore
-  const mockUserData = {
-    username: 'player123',
-    displayName: 'Pro Player',
-    skillLevel: 'intermediate' as const,
-    bio: 'Passionate ping pong player with 5 years of experience!',
-    avatar: '/pic1.png',
-    wins: 45,
-    losses: 23,
-    gamesPlayed: 68,
-    winRate: 66.2,
-    currentStreak: 5,
-    longestStreak: 12,
-    averageMatchDuration: 22,
-    totalPlayTime: 1456, // minutes
-    ranking: 42,
-    totalPlayers: 1337,
-    averageScore: 18.5,
-    perfectGames: 3,
-    comebacks: 8,
-    friends: [
-      { id: 1, username: 'friend1', displayName: 'Alice', avatar: '/pic2.png', isOnline: true },
-      { id: 2, username: 'friend2', displayName: 'Bob', avatar: '/pic3.png', isOnline: false, lastSeen: new Date('2024-01-15') },
-      { id: 3, username: 'friend3', displayName: 'Carol', avatar: '/pic1.png', isOnline: true }
-    ],
-    matchHistory: [
-      { id: 1, opponent: 'Alice', opponentAvatar: '/pic2.png', result: 'win' as const, score: '21-18', date: new Date('2024-01-20'), gameType: '1v1' as const, duration: 25 },
-      { id: 2, opponent: 'Bob', opponentAvatar: '/pic3.png', result: 'loss' as const, score: '19-21', date: new Date('2024-01-19'), gameType: '1v1' as const, duration: 30 },
-      { id: 3, opponent: 'Carol', opponentAvatar: '/pic1.png', result: 'win' as const, score: '21-15', date: new Date('2024-01-18'), gameType: 'tournament' as const, duration: 20 },
-      { id: 4, opponent: 'David', opponentAvatar: '/pic2.png', result: 'win' as const, score: '21-12', date: new Date('2024-01-17'), gameType: '1v1' as const, duration: 18 },
-      { id: 5, opponent: 'Eve', opponentAvatar: '/pic3.png', result: 'win' as const, score: '21-16', date: new Date('2024-01-16'), gameType: 'tournament' as const, duration: 28 },
-      { id: 6, opponent: 'Frank', opponentAvatar: '/pic1.png', result: 'win' as const, score: '21-19', date: new Date('2024-01-15'), gameType: '1v1' as const, duration: 35 },
-      { id: 7, opponent: 'Grace', opponentAvatar: '/pic2.png', result: 'loss' as const, score: '18-21', date: new Date('2024-01-14'), gameType: 'tournament' as const, duration: 22 }
-    ],
-    weeklyStats: [
-      { week: 'Week 1', wins: 8, losses: 2, gamesPlayed: 10 },
-      { week: 'Week 2', wins: 12, losses: 3, gamesPlayed: 15 },
-      { week: 'Week 3', wins: 6, losses: 4, gamesPlayed: 10 },
-      { week: 'Week 4', wins: 10, losses: 5, gamesPlayed: 15 },
-      { week: 'Week 5', wins: 9, losses: 9, gamesPlayed: 18 }
-    ],
-    skillProgression: [
-      { month: 'Sep', rating: 1200 },
-      { month: 'Oct', rating: 1350 },
-      { month: 'Nov', rating: 1420 },
-      { month: 'Dec', rating: 1465 },
-      { month: 'Jan', rating: 1520 }
-    ]
-  };
-  
   // Dashboard Tab (new)
   const dashboardTab = document.createElement("div");
   dashboardTab.className = "tab-pane active";
@@ -1768,9 +1708,11 @@ function createWeeklyPerformanceChart(weeklyStats: any[]): HTMLElement {
     return chartContainer;
   }
 
-  const maxGames = Math.max(...weeklyStats.map(week => week.gamesPlayed || 0));
+  // The last 6 weeks the player played in
+  const recentWeeks = weeklyStats.slice(-6);
+  const maxGames = Math.max(1, ...recentWeeks.map(week => week.gamesPlayed || 0));
   
-  weeklyStats.forEach(week => {
+  recentWeeks.forEach(week => {
     const weekBar = document.createElement("div");
     weekBar.className = "week-bar";
     
@@ -1784,7 +1726,7 @@ function createWeeklyPerformanceChart(weeklyStats: any[]): HTMLElement {
         <div class="bar-segment losses" style="height: ${lossHeight}%" 
              title="${week.losses} losses"></div>
       </div>
-      <div class="bar-label">${week.week}</div>
+      <div class="bar-label">${escapeHtml(formatMatchDate(week.week, { month: 'short', day: 'numeric' }))}</div>
       <div class="bar-stats">
         <span class="win-count">${week.wins}W</span>
         <span class="loss-count">${week.losses}L</span>
@@ -1876,9 +1818,14 @@ function createSkillProgressionChart(skillProgression: any[]): HTMLElement {
   
   const xAxis = document.createElement("div");
   xAxis.className = "chart-x-axis";
-  skillProgression.forEach(point => {
+  // Label at most 6 points, evenly spread, so the dates don't overlap
+  const labelEvery = Math.max(1, Math.ceil(skillProgression.length / 6));
+  skillProgression.forEach((point, index) => {
     const label = document.createElement("span");
-    label.textContent = point.month;
+    const isLast = index === skillProgression.length - 1;
+    if (index % labelEvery === 0 || isLast) {
+      label.textContent = formatMatchDate(point.date, { month: 'short', day: 'numeric' });
+    }
     xAxis.appendChild(label);
   });
   chartWrapper.appendChild(xAxis);
@@ -1933,7 +1880,7 @@ function createRecentMatchesSummary(recentMatches: any[]): HTMLElement {
         <div class="opponent-name">${escapeHtml(match.opponent)}</div>
         <div class="match-details">${scoreText}${durationText}</div>
       </div>
-  <div class="match-date">${match.date && typeof match.date.toLocaleDateString === 'function' ? match.date.toLocaleDateString() : ''}</div>
+  <div class="match-date">${escapeHtml(formatMatchDate(match.date))}</div>
     `;
     
     matchesList.appendChild(matchItem);
@@ -1966,7 +1913,7 @@ function createAdvancedStatsPanel(userData: any): HTMLElement {
   const advancedStats = [
     { label: t.profile.dashboard.avgScore, value: userData.averageScore, unit: "pts" },
     { label: t.profile.dashboard.perfectGames, value: userData.perfectGames, unit: "" },
-    { label: t.profile.dashboard.comebacks, value: userData.comebacks, unit: "" },
+    { label: t.profile.statistics.gamesPlayed, value: userData.gamesPlayed, unit: "" },
     { label: t.profile.dashboard.winRate, value: userData.winRate ? userData.winRate + '%' : '0%', unit: "" }
   ];
   
@@ -2181,7 +2128,7 @@ function createMatchHistorySection(matchHistory: any[]): HTMLElement {
       </div>
       <div class="match-details">
         <div class="match-score">${match.result === 'DID_NOT_PARTICIPATE' ? 'Tournament match' : match.score}</div>
-  <div class="match-date">${match.date && typeof match.date.toLocaleDateString === 'function' ? match.date.toLocaleDateString() : ''}</div>
+  <div class="match-date">${escapeHtml(formatMatchDate(match.date))}</div>
         <div class="match-duration">${match.duration ? `${match.duration} ${t.profile.history.min}` : ''}</div>
       </div>
     `;
@@ -2191,539 +2138,34 @@ function createMatchHistorySection(matchHistory: any[]): HTMLElement {
   return historyContainer;
 }
 
-// @ts-ignore
-function showAddFriendModal() {
-  const modal = document.createElement("div");
-  modal.className = "modal-overlay";
-  modal.innerHTML = `
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Add Friend</h3>
-        <button class="modal-close">&times;</button>
-      </div>
-      <div class="modal-body">
-        <div class="form-field">
-          <label for="friend-username">Username or Display Name</label>
-          <input type="text" id="friend-username" placeholder="Enter username..." />
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="secondary-button modal-close">Cancel</button>
-        <button class="primary-button" onclick="addFriend()">Add Friend</button>
-      </div>
-    </div>
-  `;
-  
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal || (e.target as HTMLElement).classList.contains('modal-close')) {
-      modal.remove();
-    }
-  });
-  
-  document.body.appendChild(modal);
+// A match date from the server ("2026-12-15T10:30:00Z") in the player's language
+function formatMatchDate(value: unknown, options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' }): string {
+  if (!value) return '';
+  const date = new Date(value as string);
+  if (isNaN(date.getTime())) return '';
+  return date.toLocaleDateString(languageManager.getCurrentLanguage(), options);
 }
-
-function addFriend() {
-  const usernameInput = document.getElementById("friend-username") as HTMLInputElement;
-  const username = usernameInput.value.trim();
-  
-  if (username) {
-    showMessage(`Friend request sent to ${username}!`, "success");
-    document.querySelector(".modal-overlay")?.remove();
-  } else {
-    showMessage("Please enter a username", "error");
-  }
-}
-
-function challengeFriend(username: string) {
-  showMessage(`Challenge sent to ${username}!`, "info");
-}
-
-function removeFriend(friendId: number) {
-  if (confirm("Are you sure you want to remove this friend?")) {
-    console.log(`Removing friend with ID: ${friendId}`);
-    showMessage("Friend removed", "info");
-    // In real app, would call API and refresh the friends list
-  }
-}
-
-// Make functions global so they can be called from HTML onclick handlers
-if (typeof window !== 'undefined') {
-  (window as any).addFriend = addFriend;
-  (window as any).challengeFriend = challengeFriend;
-  (window as any).removeFriend = removeFriend;
-}
-
-// Create Tournament Modal
-// @ts-ignore
-function showCreateTournamentModal() {
-  console.log("showCreateTournamentModal called - isLoggedIn:", isLoggedIn, "currentUser:", currentUser);
-  
-  // Check if user is logged in
-  if (!isLoggedIn || !currentUser) {
-    showMessage("Please login to create tournaments.", "error");
-    navigateTo("/ACCOUNT");
-    return;
-  }
-
-  const modal = document.createElement("div");
-  modal.className = "modal-overlay";
-  modal.style.cssText = `
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.8);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 1000;
-  `;
-  
-  const modalContent = document.createElement("div");
-  modalContent.className = "modal-content";
-  modalContent.style.cssText = `
-    background: linear-gradient(135deg, rgba(15, 18, 40, 0.95), rgba(8, 10, 28, 0.98));
-    backdrop-filter: blur(20px);
-    border: 2px solid rgba(0, 230, 255, 0.3);
-    border-radius: 16px;
-    padding: 2rem;
-    max-width: 600px;
-    width: 90%;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 30px rgba(0, 230, 255, 0.2);
-    max-height: 90vh;
-    overflow-y: auto;
-  `;
-  
-  modalContent.innerHTML = `
-    <h2 style="color: #00e6ff; margin-bottom: 1.5rem; text-align: center; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">Create Local Tournament</h2>
-    
-    <form id="create-tournament-form">
-      <div style="margin-bottom: 1.5rem;">
-        <label for="tournament-name" style="display: block; margin-bottom: 0.5rem; color: rgba(255, 255, 255, 0.9); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; font-size: 0.9rem;">Tournament Name:</label>
-        <input type="text" id="tournament-name" required placeholder="Enter tournament name..." style="width: 100%; padding: 1rem; border: 1px solid rgba(0, 230, 255, 0.3); border-radius: 8px; background: linear-gradient(135deg, rgba(15, 18, 40, 0.8), rgba(8, 10, 28, 0.9)); color: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); font-size: 0.95rem;">
-      </div>
-      
-      <div style="background: linear-gradient(135deg, rgba(0, 230, 255, 0.05), rgba(255, 0, 255, 0.05)); border: 1px solid rgba(0, 230, 255, 0.2); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem;">
-        <h3 style="color: #00e6ff; margin-bottom: 1rem; font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.5px;">
-          <i class="fas fa-users"></i> Enter 4 Player Names
-        </h3>
-        
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
-          <div>
-            <label for="player1" style="display: block; margin-bottom: 0.5rem; color: rgba(255, 255, 255, 0.8); font-weight: 600; font-size: 0.9rem;">Player 1:</label>
-            <input type="text" id="player1" required placeholder="Enter player 1 name..." style="width: 100%; padding: 0.8rem; border: 1px solid rgba(0, 230, 255, 0.3); border-radius: 6px; background: linear-gradient(135deg, rgba(15, 18, 40, 0.8), rgba(8, 10, 28, 0.9)); color: rgba(255, 255, 255, 0.9); font-size: 0.9rem;">
-          </div>
-          
-          <div>
-            <label for="player2" style="display: block; margin-bottom: 0.5rem; color: rgba(255, 255, 255, 0.8); font-weight: 600; font-size: 0.9rem;">Player 2:</label>
-            <input type="text" id="player2" required placeholder="Enter player 2 name..." style="width: 100%; padding: 0.8rem; border: 1px solid rgba(0, 230, 255, 0.3); border-radius: 6px; background: linear-gradient(135deg, rgba(15, 18, 40, 0.8), rgba(8, 10, 28, 0.9)); color: rgba(255, 255, 255, 0.9); font-size: 0.9rem;">
-          </div>
-          
-          <div>
-            <label for="player3" style="display: block; margin-bottom: 0.5rem; color: rgba(255, 255, 255, 0.8); font-weight: 600; font-size: 0.9rem;">Player 3:</label>
-            <input type="text" id="player3" required placeholder="Enter player 3 name..." style="width: 100%; padding: 0.8rem; border: 1px solid rgba(0, 230, 255, 0.3); border-radius: 6px; background: linear-gradient(135deg, rgba(15, 18, 40, 0.8), rgba(8, 10, 28, 0.9)); color: rgba(255, 255, 255, 0.9); font-size: 0.9rem;">
-          </div>
-          
-          <div>
-            <label for="player4" style="display: block; margin-bottom: 0.5rem; color: rgba(255, 255, 255, 0.8); font-weight: 600; font-size: 0.9rem;">Player 4:</label>
-            <input type="text" id="player4" required placeholder="Enter player 4 name..." style="width: 100%; padding: 0.8rem; border: 1px solid rgba(0, 230, 255, 0.3); border-radius: 6px; background: linear-gradient(135deg, rgba(15, 18, 40, 0.8), rgba(8, 10, 28, 0.9)); color: rgba(255, 255, 255, 0.9); font-size: 0.9rem;">
-          </div>
-        </div>
-        
-        <div style="margin-top: 1rem; padding: 1rem; background: rgba(0, 230, 255, 0.1); border-radius: 8px; border: 1px solid rgba(0, 230, 255, 0.2);">
-          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
-            <i class="fas fa-trophy" style="color: #ffd700;"></i>
-            <span style="color: rgba(255, 255, 255, 0.9); font-weight: 600; font-size: 0.9rem;">Tournament Format:</span>
-          </div>
-          <p style="margin: 0; color: rgba(255, 255, 255, 0.7); font-size: 0.85rem; line-height: 1.4;">
-            <strong>Semi-Finals:</strong> Player 1 vs Player 2, Player 3 vs Player 4<br>
-            <strong>Finals:</strong> Winners advance to championship match
-          </p>
-        </div>
-      </div>
-      
-      <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
-        <button type="button" id="cancel-tournament" class="secondary-button" style="padding: 1rem 1.5rem; border-radius: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;">Cancel</button>
-        <button type="submit" class="primary-button" style="padding: 1rem 1.5rem; border-radius: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; background: linear-gradient(135deg, #00e6ff, #ff00ff);">
-          <i class="fas fa-trophy"></i> Start Tournament
-        </button>
-      </div>
-    </form>
-  `;
-  
-  modal.appendChild(modalContent);
-  document.body.appendChild(modal);
-  
-  const form = modal.querySelector("#create-tournament-form") as HTMLFormElement;
-  const cancelBtn = modal.querySelector("#cancel-tournament") as HTMLButtonElement;
-  
-  cancelBtn.addEventListener("click", () => {
-    document.body.removeChild(modal);
-  });
-  
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) {
-      document.body.removeChild(modal);
-    }
-  });
-  
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    
-    const nameInput = modal.querySelector("#tournament-name") as HTMLInputElement;
-    const player1Input = modal.querySelector("#player1") as HTMLInputElement;
-    const player2Input = modal.querySelector("#player2") as HTMLInputElement;
-    const player3Input = modal.querySelector("#player3") as HTMLInputElement;
-    const player4Input = modal.querySelector("#player4") as HTMLInputElement;
-    
-    const tournamentName = nameInput.value.trim();
-    const player1 = player1Input.value.trim();
-    const player2 = player2Input.value.trim();
-    const player3 = player3Input.value.trim();
-    const player4 = player4Input.value.trim();
-    
-    if (!tournamentName || !player1 || !player2 || !player3 || !player4) {
-      showMessage("Please fill in all fields.", "error");
-      return;
-    }
-    
-    // Check for duplicate names
-    const players = [player1, player2, player3, player4];
-    const uniquePlayers = new Set(players);
-    if (uniquePlayers.size !== 4) {
-      showMessage("All player names must be unique.", "error");
-      return;
-    }
-    
-    // Create tournament
-    showLoading();
-    try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Create tournament data
-      const tournament = {
-        id: Date.now(),
-        name: tournamentName,
-        players: [player1, player2, player3, player4],
-  // createdBy and createdDate removed to simplify bracket header
-        status: 'active',
-        bracket: {
-          semifinals: [
-            { player1: player1, player2: player2, winner: null },
-            { player1: player3, player2: player4, winner: null }
-          ],
-          finals: { player1: null, player2: null, winner: null }
-        }
-      };
-      
-      // Store tournament in localStorage for demo
-      const tournaments = JSON.parse(localStorage.getItem('tournaments') || '[]');
-      tournaments.push(tournament);
-      localStorage.setItem('tournaments', JSON.stringify(tournaments));
-      
-      document.body.removeChild(modal);
-      showMessage(`Tournament "${tournamentName}" created successfully! 🏆`, "success");
-      
-      // Navigate to tournament bracket view
-      showTournamentBracket(tournament);
-      
-    } catch (error) {
-      showMessage("Error creating tournament. Please try again.", "error");
-    } finally {
-      hideLoading();
-    }
-  });
-}
-
-// Function to show tournament bracket
-function showTournamentBracket(tournament: any) {
-  const app = document.getElementById("app");
-  if (!app) return;
-  
-  app.innerHTML = `
-    <div class="tournament-bracket-page">
-      <div class="tournament-header">
-        <div class="back-button">
-          <i class="fas fa-arrow-left"></i> Back to Tournaments
-        </div>
-        <h1 class="tournament-title">${tournament.name}</h1>
-  <!-- tournament meta removed -->
-      </div>
-      
-      <div class="bracket-container">
-        <div class="bracket-round">
-          <h2 class="round-title">Semi-Finals</h2>
-          
-          <div class="match-container">
-            <div class="match" id="match-1">
-              <div class="match-header">Match 1 - Semi-Final</div>
-              <div class="players">
-                <div class="player ${tournament.bracket.semifinals[0].winner === tournament.bracket.semifinals[0].player1 ? 'winner' : ''}" data-player="${tournament.bracket.semifinals[0].player1}">
-                  ${tournament.bracket.semifinals[0].player1}
-                </div>
-                <div class="vs">VS</div>
-                <div class="player ${tournament.bracket.semifinals[0].winner === tournament.bracket.semifinals[0].player2 ? 'winner' : ''}" data-player="${tournament.bracket.semifinals[0].player2}">
-                  ${tournament.bracket.semifinals[0].player2}
-                </div>
-              </div>
-              ${!tournament.bracket.semifinals[0].winner ? `
-                <div class="match-actions">
-                  <button class="start-match-btn" onclick="startMatch(0, '${tournament.bracket.semifinals[0].player1}', '${tournament.bracket.semifinals[0].player2}')">
-                    <i class="fas fa-play"></i> Start Match 1
-                  </button>
-                </div>
-              ` : `
-                <div class="winner-announcement">
-                  <i class="fas fa-trophy"></i>
-                  Winner: ${tournament.bracket.semifinals[0].winner}
-                </div>
-              `}
-            </div>
-            
-            <div class="match ${!tournament.bracket.semifinals[0].winner ? 'match-locked' : ''}" id="match-2">
-              <div class="match-header">
-                Match 2 - Semi-Final
-                ${!tournament.bracket.semifinals[0].winner ? '<span class="locked-indicator"><i class="fas fa-lock"></i> Locked</span>' : ''}
-              </div>
-              <div class="players">
-                <div class="player ${tournament.bracket.semifinals[1].winner === tournament.bracket.semifinals[1].player1 ? 'winner' : ''}" data-player="${tournament.bracket.semifinals[1].player1}">
-                  ${tournament.bracket.semifinals[1].player1}
-                </div>
-                <div class="vs">VS</div>
-                <div class="player ${tournament.bracket.semifinals[1].winner === tournament.bracket.semifinals[1].player2 ? 'winner' : ''}" data-player="${tournament.bracket.semifinals[1].player2}">
-                  ${tournament.bracket.semifinals[1].player2}
-                </div>
-              </div>
-              ${!tournament.bracket.semifinals[1].winner ? `
-                <div class="match-actions">
-                  ${tournament.bracket.semifinals[0].winner ? `
-                    <button class="start-match-btn" onclick="startMatch(1, '${tournament.bracket.semifinals[1].player1}', '${tournament.bracket.semifinals[1].player2}')">
-                      <i class="fas fa-play"></i> Start Match 2
-                    </button>
-                  ` : `
-                    <button class="start-match-btn locked-btn" disabled>
-                      <i class="fas fa-lock"></i> Waiting for Match 1
-                    </button>
-                    <p class="waiting-message">Match 1 must finish first</p>
-                  `}
-                </div>
-              ` : `
-                <div class="winner-announcement">
-                  <i class="fas fa-trophy"></i>
-                  Winner: ${tournament.bracket.semifinals[1].winner}
-                </div>
-              `}
-            </div>
-          </div>
-        </div>
-        
-        <div class="bracket-arrow">
-          <i class="fas fa-arrow-right"></i>
-        </div>
-        
-        <div class="bracket-round">
-          <h2 class="round-title">Finals</h2>
-          
-          <div class="match-container">
-            <div class="match finals-match" id="finals-match">
-              <div class="match-header">Championship Finals</div>
-              ${tournament.bracket.semifinals[0].winner && tournament.bracket.semifinals[1].winner ? `
-                <div class="players">
-                  <div class="player ${tournament.bracket.finals.winner === tournament.bracket.semifinals[0].winner ? 'winner' : ''}" data-player="${tournament.bracket.semifinals[0].winner}">
-                    ${tournament.bracket.semifinals[0].winner}
-                  </div>
-                  <div class="vs">VS</div>
-                  <div class="player ${tournament.bracket.finals.winner === tournament.bracket.semifinals[1].winner ? 'winner' : ''}" data-player="${tournament.bracket.semifinals[1].winner}">
-                    ${tournament.bracket.semifinals[1].winner}
-                  </div>
-                </div>
-                ${!tournament.bracket.finals.winner ? `
-                  <div class="match-actions">
-                    <button class="start-match-btn" onclick="startFinalsMatch('${tournament.bracket.semifinals[0].winner}', '${tournament.bracket.semifinals[1].winner}')">
-                      <i class="fas fa-crown"></i> Start Finals
-                    </button>
-                  </div>
-                ` : `
-                  <div class="champion-announcement">
-                    <i class="fas fa-crown"></i>
-                    <span>Tournament Champion:</span>
-                    <div class="champion-name">${tournament.bracket.finals.winner}</div>
-                  </div>
-                `}
-              ` : `
-                <div class="waiting-players">
-                  <div class="waiting-text">Waiting for semi-final winners...</div>
-                  <div class="vs">VS</div>
-                  <div class="waiting-text">Waiting for semi-final winners...</div>
-                </div>
-              `}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-  
-  // Add event listener for back button AFTER setting innerHTML
-  const backBtn = app.querySelector('.back-button');
-  if (backBtn) {
-    backBtn.addEventListener('click', () => navigateTo('/tournament'));
-  }
-
-  // Store current tournament in global scope for match functions
-  (window as any).currentTournament = tournament;
-}
-
-// Match handling functions
-(window as any).startMatch = function(matchIndex: number, player1: string, player2: string) {
-  console.log('[DEBUG] startMatch called for tournament. matchIndex:', matchIndex, 'player1:', player1, 'player2:', player2);
-  showMessage(`Starting match: ${player1} vs ${player2}`, "info");
-  (window as any).currentTournamentMatch = true;
-  (window as any).gamePageSuppressModal = true;
-  (window as any).gamePageMode = 'tournament';
-  const app = document.getElementById("app");
-  if (app) {
-    console.log('[DEBUG] Found app container, clearing and creating game container.');
-    app.innerHTML = '';
-    const gameContainer = document.createElement("div");
-    gameContainer.className = "game-container-wrapper";
-    app.appendChild(gameContainer);
-    const navigateBack = () => {
-      console.log('[DEBUG] Navigating back to tournament bracket.');
-      showTournamentBracket((window as any).currentTournament);
-    };
-    console.log('[DEBUG] Creating 1v1 game page for tournament match. Flags:', {
-      currentTournamentMatch: (window as any).currentTournamentMatch,
-      gamePageSuppressModal: (window as any).gamePageSuppressModal,
-      gamePageMode: (window as any).gamePageMode
-    });
-    const gamePage = create1v1GamePage(gameContainer, navigateBack);
-    gamePage.setPlayerNames(player1, player2);
-    console.log('[DEBUG] Set player names:', player1, player2);
-    // Clear flags only after game is initialized
-    setTimeout(() => {
-      delete (window as any).currentTournamentMatch;
-      delete (window as any).gamePageSuppressModal;
-      delete (window as any).gamePageMode;
-    }, 1000);
-    gamePage.game?.onGameEndCallback((winner, _gameTime) => {
-      console.log('[DEBUG] Game ended. Winner:', winner.name, 'MatchIndex:', matchIndex);
-      const tournament = (window as any).currentTournament;
-      tournament.bracket.semifinals[matchIndex].winner = winner.name;
-      const tournaments = JSON.parse(localStorage.getItem('tournaments') || '[]');
-      const tournamentIndex = tournaments.findIndex((t: any) => t.id === tournament.id);
-      if (tournamentIndex !== -1) {
-        tournaments[tournamentIndex] = tournament;
-        localStorage.setItem('tournaments', JSON.stringify(tournaments));
-      }
-      console.log('[DEBUG] Showing bracket again after match.');
-      showTournamentBracket(tournament);
-      showMessage(`🏆 ${winner.name} wins Match ${matchIndex + 1}!`, "success");
-    });
-  } else {
-    console.error('[DEBUG] App container not found!');
-  }
-};
-
-(window as any).declareWinner = function(matchIndex: number, winner: string) {
-  const tournament = (window as any).currentTournament;
-  
-  // Update tournament data
-  tournament.bracket.semifinals[matchIndex].winner = winner;
-  
-  // Update localStorage
-  const tournaments = JSON.parse(localStorage.getItem('tournaments') || '[]');
-  const tournamentIndex = tournaments.findIndex((t: any) => t.id === tournament.id);
-  if (tournamentIndex !== -1) {
-    tournaments[tournamentIndex] = tournament;
-    localStorage.setItem('tournaments', JSON.stringify(tournaments));
-  }
-  
-  // Remove modal
-  const modal = document.querySelector('.modal-overlay');
-  if (modal) modal.remove();
-  
-  // Refresh bracket display
-  showTournamentBracket(tournament);
-  
-  // Show appropriate message based on which match finished
-  if (matchIndex === 0) {
-    showMessage(`🏆 ${winner} wins Match 1! Match 2 is now unlocked! 🎉`, "success");
-  } else {
-    showMessage(`🏆 ${winner} wins Match 2! Both semi-finals complete! 🎉`, "success");
-  }
-};
-
-(window as any).startFinalsMatch = function(player1: string, player2: string) {
-  showMessage(`Starting Finals: ${player1} vs ${player2}`, "info");
-  // Find the app container and replace content with the game
-  const app = document.getElementById("app");
-  if (app) {
-    app.innerHTML = '';
-    const gameContainer = document.createElement("div");
-    gameContainer.className = "game-container-wrapper";
-    app.appendChild(gameContainer);
-    // Navigation back to bracket after match
-    const navigateBack = () => {
-      showTournamentBracket((window as any).currentTournament);
-    };
-    // Create and render the 1v1 game with player names
-    const gamePage = create1v1GamePage(gameContainer, navigateBack);
-    gamePage.setPlayerNames(player1, player2);
-    // When the game ends, update the bracket and return
-  gamePage.game?.onGameEndCallback((winner, _gameTime) => {
-      // Update tournament data
-      const tournament = (window as any).currentTournament;
-      tournament.bracket.champion = winner.name;
-      // Update localStorage
-      const tournaments = JSON.parse(localStorage.getItem('tournaments') || '[]');
-      const tournamentIndex = tournaments.findIndex((t: any) => t.id === tournament.id);
-      if (tournamentIndex !== -1) {
-        tournaments[tournamentIndex] = tournament;
-        localStorage.setItem('tournaments', JSON.stringify(tournaments));
-      }
-      // Show bracket again
-      showTournamentBracket(tournament);
-      showMessage(`👑 ${winner.name} is the Tournament Champion!`, "success");
-    });
-  }
-};
-
-(window as any).declareChampion = function(champion: string) {
-  const tournament = (window as any).currentTournament;
-  
-  // Update tournament data
-  tournament.bracket.finals.winner = champion;
-  tournament.status = 'completed';
-  
-  // Update localStorage
-  const tournaments = JSON.parse(localStorage.getItem('tournaments') || '[]');
-  const tournamentIndex = tournaments.findIndex((t: any) => t.id === tournament.id);
-  if (tournamentIndex !== -1) {
-    tournaments[tournamentIndex] = tournament;
-    localStorage.setItem('tournaments', JSON.stringify(tournaments));
-  }
-  
-  // Remove modal
-  const modal = document.querySelector('.modal-overlay');
-  if (modal) modal.remove();
-  
-  // Refresh bracket display
-  showTournamentBracket(tournament);
-  
-  showMessage(`🏆 ${champion} is the Tournament Champion! 🏆`, "success");
-};
 
 // Pages that only make sense when nobody is logged in
 const GUEST_ONLY_PATHS = ["/login", "/register", "/ACCOUNT"];
 
 // Router setup function
 function setupRoutes(app: HTMLElement): void {
+  // Stop whatever the previous page left running (games, timers)
+  runPageCleanups();
   let path = window.location.pathname;
   // Login and register pages are for guests only: send logged-in players home.
   if (isLoggedIn && GUEST_ONLY_PATHS.includes(path)) {
+    history.replaceState(null, "", "/");
+    path = "/";
+  }
+  // The profile page needs an account: send guests to the login page.
+  if (!isLoggedIn && path === "/profile") {
+    history.replaceState(null, "", "/login");
+    path = "/login";
+  }
+  // Going back to /logout after logging out just shows the home page.
+  if (!isLoggedIn && path === "/logout") {
     history.replaceState(null, "", "/");
     path = "/";
   }
@@ -2778,6 +2220,7 @@ function setupRoutes(app: HTMLElement): void {
     notFound.appendChild(createFooter());
     pageContentContainer.appendChild(notFound);
     document.title = "404 - Page Not Found - Neon Pong";
+    hideLoading();
   }
 // Render function for /game route
 function renderGameRoute(): HTMLElement {
@@ -2880,15 +2323,15 @@ function checkGoogleOAuthToken(): void {
         // Decode JWT token to get user info
         const payload = JSON.parse(atob(token.split(".")[1]));
         if (payload.id && payload.username) {
+          // Remove the token from the address bar before going on
+          history.replaceState(null, "", window.location.pathname + window.location.search);
           handleLogin(payload.username, token, payload.id);
-          // Clear the hash from URL
-          window.location.hash = "";
           showMessage("Google Sign-In successful!", "success");
         }
       } catch (error) {
         console.error("Error processing Google OAuth token:", error);
         showMessage("Error processing Google Sign-In. Please try again.", "error");
-        window.location.hash = "";
+        history.replaceState(null, "", window.location.pathname + window.location.search);
       }
     }
   }
@@ -2909,130 +2352,13 @@ function checkGoogleOAuthToken(): void {
     setupRoutes(app);
   });
 
-  // Ensure home page is shown by default if no route matches
-  if (window.location.pathname === '/' || window.location.pathname === '') {
-    navigateTo('/');
+  if (window.location.pathname !== '/profile') {
+    hideLoading();
   }
 
   console.log('[App] Initialization complete');
-});
-// Handle browser history changes (back/forward buttons)
-window.addEventListener("popstate", () => {
-  const app = document.getElementById("app");
-  if (app) {
-    setupRoutes(app);
-  }
 });
 
 // Global functions for dashboard and profile features
 (window as any).switchTab = switchTab;
 (window as any).showMessage = showMessage;
-
-// Browser event listeners for automatic logout
-window.addEventListener('beforeunload', () => {
-  // Call logout API when user closes browser/tab or refreshes
-  if (isLoggedIn && sessionStorage.getItem('token')) {
-    console.log('[🚪 BEFOREUNLOAD] User closing browser, calling logout API...');
-    
-    // Use the existing API service logout method
-    callLogoutAPI();
-  }
-});
-
-// Also handle page visibility changes (when user switches tabs)
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden' && isLoggedIn) {
-    console.log('[👁️ VISIBILITY] Page hidden, user might be leaving...');
-    // Don't logout immediately on tab switch, just log it
-    // The 5-minute inactivity timer will handle this
-  } else if (document.visibilityState === 'visible' && isLoggedIn) {
-    console.log('[👁️ VISIBILITY] Page visible, user is back');
-    // User is back, they're still active
-  }
-});
-
-// Add this function after the existing functions
-// @ts-ignore
-function showAIDifficultyModal(): void {
-  const t = languageManager.getTranslations();
-  // Create modal HTML
-  const modalHTML = `
-    <div id="ai-difficulty-modal" class="modal-overlay">
-      <div class="modal-content">
-        <h2>${t.games.ai.difficultyModal.title}</h2>
-        <div class="difficulty-options">
-          <button class="difficulty-btn easy" data-difficulty="easy">
-            <div class="difficulty-icon">🟢</div>
-            <div class="difficulty-name">${t.games.ai.difficultyModal.easy.name}</div>
-            <div class="difficulty-desc">${t.games.ai.difficultyModal.easy.description}</div>
-          </button>
-          <button class="difficulty-btn medium" data-difficulty="medium">
-            <div class="difficulty-icon">🟡</div>
-            <div class="difficulty-name">${t.games.ai.difficultyModal.medium.name}</div>
-            <div class="difficulty-desc">${t.games.ai.difficultyModal.medium.description}</div>
-          </button>
-          <button class="difficulty-btn hard" data-difficulty="hard">
-            <div class="difficulty-icon">🔴</div>
-            <div class="difficulty-name">${t.games.ai.difficultyModal.hard.name}</div>
-            <div class="difficulty-desc">${t.games.ai.difficultyModal.hard.description}</div>
-          </button>
-        </div>
-        <button class="close-modal-btn">${t.games.ai.difficultyModal.cancel}</button>
-      </div>
-    </div>
-  `;
-  
-  // Add modal to page
-  document.body.insertAdjacentHTML('beforeend', modalHTML);
-  
-  // Add event listeners
-  const modal = document.getElementById('ai-difficulty-modal');
-  const difficultyBtns = modal?.querySelectorAll('.difficulty-btn');
-  const closeBtn = modal?.querySelector('.close-modal-btn');
-  
-  // Handle difficulty selection
-  difficultyBtns?.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const difficulty = btn.getAttribute('data-difficulty') as 'easy' | 'medium' | 'hard';
-      startAIGame(difficulty);
-      modal?.remove();
-    });
-  });
-  
-  // Handle close button
-  closeBtn?.addEventListener('click', () => {
-    modal?.remove();
-  });
-  
-  // Handle clicking outside modal
-  modal?.addEventListener('click', (e) => {
-    if (e.target === modal) {
-      modal.remove();
-    }
-  });
-}
-
-function startAIGame(difficulty: 'easy' | 'medium' | 'hard'): void {
-  const app = document.getElementById("app");
-  if (app) {
-    let gameContainer = document.getElementById("game-container-wrapper") as HTMLElement;
-    if (!gameContainer) {
-      gameContainer = document.createElement("div");
-      gameContainer.id = "game-container-wrapper";
-      gameContainer.className = "game-container-wrapper";
-      app.innerHTML = '';
-      app.appendChild(gameContainer);
-    } else {
-      gameContainer.innerHTML = '';
-    }
-    
-    // Create navigation back function
-    const navigateBack = () => {
-      navigateTo('/tournament'); // Navigate back to games page
-    };
-    
-    // Create and render the AI game
-    createAIGamePage(gameContainer, difficulty, navigateBack);
-    showMessage(`🤖 Starting AI Challenge (${difficulty})...`, 'info');
-  }
-}

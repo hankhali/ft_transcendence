@@ -6,11 +6,11 @@ async function onevoneRoutes(fastify, options) {
     fastify.post('/onevone/start', { preHandler: [fastify.authenticate] }, async (request, reply) => {
         try {
             const player1Id = request.user.id;
-            const { player2Username } = request.body;
+            const { player2Username } = request.body || {};
             const result = await createOneVOneMatch(player1Id, player2Username);
             return reply.code(200).send(result);
         } catch (error) {
-            return reply.code(400).send({ error: error.message });
+            return reply.code(error.statusCode || 400).send({ error: error.message });
         }
     });
 

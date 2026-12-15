@@ -44,9 +44,9 @@ async function fetchApi(endpoint, options){
   try {
     const url = `${API_BASE_URL}${endpoint}`;
     
-    // Only set Content-Type if body is present and method is not DELETE
+    // JSON bodies need the Content-Type (requests without a body must not send it)
     const headers = { ...options.headers };
-    if (options.method !== "DELETE" && options.body) {
+    if (options.body) {
       headers["Content-Type"] = "application/json";
     }
 
@@ -129,6 +129,14 @@ const apiService = {
       return fetchApi("/me", {
         method: "PATCH",
         body: JSON.stringify(profileData)
+      });
+    },
+
+    // Delete the logged-in account (password accounts confirm with their password)
+    deleteMyAccount: async (password) => {
+      return fetchApi("/me", {
+        method: "DELETE",
+        body: JSON.stringify({ password: password || "" })
       });
     },
 

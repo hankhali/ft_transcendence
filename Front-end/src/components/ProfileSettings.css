@@ -1186,3 +1186,39 @@
   }
 }
 
+
+/* Delete account */
+.delete-account-section {
+  margin-top: 2rem;
+  padding: 1.25rem;
+  border: 1px solid rgba(255, 77, 109, 0.5);
+  border-radius: 16px;
+  background: rgba(255, 77, 109, 0.06);
+}
+.delete-account-warning {
+  color: #ffb3c1;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin: 0.5rem 0 1rem;
+}
+.delete-account-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.9rem 1.5rem;
+  border-radius: 40px;
+  background: transparent;
+  border: 2px solid #ff4d6d;
+  color: #ff4d6d;
+  font-size: 1rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.delete-account-button:hover,
+.delete-account-button:focus-visible {
+  background: #ff4d6d;
+  color: #0a0a1a;
+  box-shadow: 0 0 18px rgba(255, 77, 109, 0.5);
+}

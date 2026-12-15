@@ -745,8 +745,11 @@ export function showTournamentBracketModal() {
       const tournamentId = createResponse.data.tournamentId;
       console.log('[🚀 FRONTEND DEBUG] Tournament ID:', tournamentId);
       
-      // Store tournament ID globally for result submission
+      // Store tournament ID globally for result submission, and forget the
+      // previous tournament's matches and winners
       (window as any).currentTournamentId = tournamentId;
+      (window as any).globalMatchResults = {};
+      (window as any).globalBackendMatches = null;
       
       // Step 2: Join remaining players as guests (skip the creator who's already joined)
       console.log('[🚀 FRONTEND DEBUG] Starting guest player joins...');
@@ -1233,6 +1236,9 @@ async function showMatchmakingAnimation(players: string[], tournamentId: number 
         }
       }
       
+      // The bracket must show the pairs the matches were created for
+      let bracketPlayers = players;
+
       // Position slots to show final matches
       if (finalMatches.length >= 2) {
         // Use real backend matches
@@ -1249,6 +1255,10 @@ async function showMatchmakingAnimation(players: string[], tournamentId: number 
         setSlotResult('match1-player2', match1.player2.tournament_alias);
         setSlotResult('match2-player1', match2.player1.tournament_alias);
         setSlotResult('match2-player2', match2.player2.tournament_alias);
+        bracketPlayers = [
+          match1.player1.tournament_alias, match1.player2.tournament_alias,
+          match2.player1.tournament_alias, match2.player2.tournament_alias
+        ];
         
         console.log('[🎯 FRONTEND] Final pairings from backend:');
         console.log(`[🎯 FRONTEND] Match 1: ${match1.player1.tournament_alias} vs ${match1.player2.tournament_alias}`);
@@ -1271,6 +1281,7 @@ async function showMatchmakingAnimation(players: string[], tournamentId: number 
         setSlotResult('match1-player2', shuffled[1]);
         setSlotResult('match2-player1', shuffled[2]);
         setSlotResult('match2-player2', shuffled[3]);
+        bracketPlayers = shuffled;
         
         console.log('[⚠️ FRONTEND] Final pairings from frontend fallback:');
         console.log(`[⚠️ FRONTEND] Match 1: ${shuffled[0]} vs ${shuffled[1]}`);
@@ -1292,7 +1303,7 @@ async function showMatchmakingAnimation(players: string[], tournamentId: number 
         // Final transition to bracket after showing results
         setTimeout(() => {
           matchmakingOverlay.remove();
-          showBracket(players);
+          showBracket(bracketPlayers);
           resolve();
         }, 1500);
       }, 3000); // Show results for 3 seconds
@@ -1592,28 +1603,16 @@ function showBracket(players: string[]) {
                   (async () => {
                     try {
                       
-                      // Get tournament ID from stored data
+                      // The one place a tournament result is saved
                       const tournamentId = (window as any).currentTournamentId;
-                      
-                      // Use your friend's tournament finish endpoint
-                      const response = await fetch(`/tournaments/${tournamentId}/finish`, {
-                        method: 'POST',
-                        headers: {
-                          'Content-Type': 'application/json',
-                          'Authorization': `Bearer ${sessionStorage.getItem('token')}`
-                        },
-                        body: JSON.stringify({
-                          matchId: matchId,
-                          userScore: player1Score,
-                          opponentScore: player2Score
-                        })
+                      const { apiService } = await import('../services/api');
+                      const { error } = await apiService.tournaments.finish(tournamentId, {
+                        matchId: matchId,
+                        userScore: player1Score,
+                        opponentScore: player2Score
                       });
-                      
-                      if (response.ok) {
-                        console.log('[DEBUG] Tournament match result submitted to backend successfully');
-                      } else {
-                        throw new Error(`HTTP ${response.status}`);
-                      }
+                      if (error) throw new Error(error);
+                      window.dispatchEvent(new Event('reloadDashboardStats'));
                     } catch (error) {
                       console.error('[DEBUG] Error submitting tournament result to backend:', error);
                     }
@@ -1649,15 +1648,7 @@ function showBracket(players: string[]) {
                           <p style="color: #8B4513; font-size: 1.3em; margin: 20px 0;">
                             Congratulations on winning the tournament!
                           </p>
-                          <button onclick="
-                            this.parentElement.parentElement.remove();
-                            // Close tournament modal if open
-                            const tournamentModal = document.getElementById('tournament-bracket-modal');
-                            if (tournamentModal) tournamentModal.remove();
-                            // Navigate back to tournaments page
-                            if (window.navigateTo) window.navigateTo('/tournament');
-                            else window.location.hash = '/tournament';
-                          " 
+                          <button type="button" class="champion-back-btn"
                                   style="
                                     background: #228B22; color: white; border: none;
                                     padding: 15px 30px; font-size: 1.2em; border-radius: 10px;
@@ -1671,6 +1662,13 @@ function showBracket(players: string[]) {
                         </div>
                       `;
                       
+                      championModal.querySelector('.champion-back-btn')?.addEventListener('click', () => {
+                        championModal.remove();
+                        document.getElementById('tournament-bracket-modal')?.remove();
+                        // Back to the Games page through the router
+                        history.pushState(null, '', '/tournament');
+                        window.dispatchEvent(new PopStateEvent('popstate'));
+                      });
                       document.body.appendChild(championModal);
                     }, 1000);
                   }
@@ -1718,21 +1716,6 @@ function showBracket(players: string[]) {
                 const player2Score = players?.player2.score || 0;
                 
                 console.log('[DEBUG] Local tournament match ended. Winner:', winnerName, 'Scores:', player1Score, player2Score);
-                
-                // Submit result to tournament API using our new approach
-                const globalTournamentId = (window as any).globalTournamentId;
-                if (globalTournamentId) {
-                  const { apiService } = await import('../services/api.js');
-                  await apiService.tournaments.finish(globalTournamentId, {
-                    matchId: matchId,
-                    player1Score: player1Score,
-                    player2Score: player2Score,
-                    winner: winnerName
-                  });
-                  console.log('[DEBUG] Match result submitted to backend via tournaments.finish');
-                } else {
-                  console.error('[ERROR] No globalTournamentId found for result submission');
-                }
                 
                 // Update bracket with winner using globalMatchResults approach from memory
                 if (!(window as any).globalMatchResults) {

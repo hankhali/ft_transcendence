@@ -1,5 +1,6 @@
 import { apiService } from "../services/api";
 import { escapeHtml } from "../utils/escapeHtml";
+import { onPageLeave } from "../utils/pageCleanup";
 
 export function createFriendsSection(): HTMLElement {
   const container = document.createElement("div");
@@ -55,7 +56,7 @@ export function createFriendsSection(): HTMLElement {
           userCard.querySelector(".primary-button")!// @ts-ignore
           .onclick = () => {
             apiService.users.addFriends(parseInt(user.id)).then((res) => {
-              showMessage(res.data?.message || "Request sent!");
+              showMessage(res.error || res.data?.message || "Request sent!");
               loadPendingRequests();
             });
           };
@@ -82,110 +83,50 @@ export function createFriendsSection(): HTMLElement {
   container.appendChild(pendingSection);
 
   // Search and load friends with real-time status
-  function loadFriends() {
-    console.log('[🔄 FRIENDS STATUS] Starting loadFriends()...');
+  // "5m ago" style text for an offline friend's last activity
+  function lastSeenText(lastSeen: string | undefined): string {
+    if (!lastSeen) return '';
+    const minutes = Math.floor((Date.now() - new Date(lastSeen).getTime()) / 60000);
+    if (isNaN(minutes)) return '';
+    if (minutes < 1) return 'Just now';
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    return `${Math.floor(hours / 24)}d ago`;
+  }
+
+  // Loads can overlap (auto refresh, accepting a request...). Only the most
+  // recent one may draw the list, so friends never show up twice.
+  let friendsLoadId = 0;
+  async function loadFriends() {
+    const loadId = ++friendsLoadId;
+    const res = await apiService.users.getMyProfile();
+    const friends = res.data?.user?.friends || [];
+    let statuses: any[] = [];
+    if (friends.length > 0 && res.data?.user?.id) {
+      try {
+        const statusRes = await (apiService.users as any).currentStatus(res.data.user.id);
+        statuses = statusRes.data?.friends || [];
+      } catch (error) {
+        console.error('Could not load friend statuses:', error);
+      }
+    }
+    if (loadId !== friendsLoadId) return;
+
     friendsList.innerHTML = "";
-    
-    apiService.users.getMyProfile().then(async (res) => {
-      console.log('[📋 FRIENDS STATUS] getMyProfile response:', res);
-      const friends = res.data?.user?.friends || [];
-      console.log('[👥 FRIENDS STATUS] Raw friends data:', friends);
-      console.log('[📊 FRIENDS STATUS] Number of friends found:', friends.length);
-      
-      if (friends.length === 0) {
-        console.log('[❌ FRIENDS STATUS] No friends found, showing empty message');
-        friendsList.innerHTML = `<div class='no-friends'>No friends yet. Start by adding some friends!</div>`;
-      } else {
-        // Get current user ID for status API call
-        const currentUserId = res.data?.user?.id;
-        console.log('[🆔 FRIENDS STATUS] Current user ID:', currentUserId);
-        
-        // Fetch real-time friend statuses
-        let friendsWithStatus = friends;
-        if (currentUserId) {
-          console.log('[🌐 FRIENDS STATUS] Making API call to /friends-status/' + currentUserId);
-          try {
-            const statusRes = await (apiService.users as any).currentStatus(currentUserId);
-            console.log('[✅ FRIENDS STATUS] API call successful! Response:', statusRes);
-            const statusFriends = statusRes.data?.friends || [];
-            console.log('[📡 FRIENDS STATUS] Status friends from backend:', statusFriends);
-            console.log('[📊 FRIENDS STATUS] Number of status friends:', statusFriends.length);
-            
-            // Merge status data with friends data
-            friendsWithStatus = friends.map((friend: any) => {
-              const statusFriend = statusFriends.find((sf: any) => sf.id === friend.id);
-              console.log(`[🔗 FRIENDS STATUS] Merging friend ${friend.username} (ID: ${friend.id}):`, {
-                originalFriend: friend,
-                statusFriend: statusFriend,
-                finalStatus: statusFriend?.current_status || 'offline',
-                lastSeen: statusFriend?.last_seen
-              });
-              return {
-                ...friend,
-                current_status: statusFriend?.current_status || 'offline',
-                last_seen: statusFriend?.last_seen
-              };
-            });
-            console.log('[🎯 FRIENDS STATUS] Final merged friends with status:', friendsWithStatus);
-          } catch (error) {
-            console.error('[❌ FRIENDS STATUS] Error fetching friend statuses:', error);
-            console.error('[🔍 FRIENDS STATUS] Error details:', (error as any)?.message || error);
-          }
-        } else {
-          console.log('[⚠️ FRIENDS STATUS] No current user ID, skipping status fetch');
-        }
-        
-        console.log('[🎨 FRIENDS STATUS] Starting UI rendering for', friendsWithStatus.length, 'friends');
-        friendsWithStatus.forEach((friend: any, index: number) => {
-          console.log(`[🖼️ FRIENDS STATUS] Rendering friend ${index + 1}/${friendsWithStatus.length}:`, friend);
-          
-          const friendCard = document.createElement("div");
-          friendCard.className = "friend-card";
-          
-          // Create status indicator with proper styling
-          const statusClass = friend.current_status === 'online' ? 'status-online' : 'status-offline';
-          const statusText = friend.current_status === 'online' ? 'Online' : 'Offline';
-          console.log(`[🎯 FRIENDS STATUS] Friend ${friend.username} status: ${friend.current_status} -> ${statusText} (class: ${statusClass})`);
-          
-          // Format last seen time if offline
-          let lastSeenText = '';
-          if (friend.current_status === 'offline' && friend.last_seen) {
-            console.log(`[⏰ FRIENDS STATUS] Processing last_seen for ${friend.username}:`, friend.last_seen);
-            
-            // Parse ISO timestamp from backend
-            const lastSeen = new Date(friend.last_seen);
-            
-            const now = new Date();
-            const diffMs = now.getTime() - lastSeen.getTime();
-            const diffMins = Math.floor(diffMs / (1000 * 60));
-            const diffHours = Math.floor(diffMins / 60);
-            const diffDays = Math.floor(diffHours / 24);
-            
-            console.log(`[📊 FRIENDS STATUS] Time calculations for ${friend.username}:`, {
-              originalLastSeen: friend.last_seen,
-              parsedLastSeen: lastSeen.toISOString(),
-              now: now.toISOString(),
-              diffMs,
-              diffMins,
-              diffHours,
-              diffDays
-            });
-            
-            if (diffMins < 1) {
-              lastSeenText = 'Just now';
-            } else if (diffMins < 60) {
-              lastSeenText = `${diffMins}m ago`;
-            } else if (diffHours < 24) {
-              lastSeenText = `${diffHours}h ago`;
-            } else {
-              lastSeenText = `${diffDays}d ago`;
-            }
-            console.log(`[⏰ FRIENDS STATUS] Final lastSeenText for ${friend.username}:`, lastSeenText);
-          } else {
-            console.log(`[⏰ FRIENDS STATUS] No last_seen processing for ${friend.username} (status: ${friend.current_status}, last_seen: ${friend.last_seen})`);
-          }
-          
-          const htmlContent = `
+    if (friends.length === 0) {
+      friendsList.innerHTML = `<div class='no-friends'>No friends yet. Start by adding some friends!</div>`;
+      return;
+    }
+    friends.forEach((friend: any) => {
+      const status = statuses.find((sf: any) => sf.id === friend.id);
+      const online = status?.current_status === 'online';
+      const statusClass = online ? 'status-online' : 'status-offline';
+      const seen = online ? '' : lastSeenText(status?.last_seen);
+
+      const friendCard = document.createElement("div");
+      friendCard.className = "friend-card";
+      friendCard.innerHTML = `
             <div class="friend-info">
               <div class="friend-avatar">
                 <img src="/uploads/${escapeHtml(friend.avatar || 'default.jpg')}" alt="${escapeHtml(friend.username)}" class="friend-avatar-img" />
@@ -194,29 +135,15 @@ export function createFriendsSection(): HTMLElement {
               <div class="friend-details">
                 <span class="friend-username">${escapeHtml(friend.username)}</span>
                 <div class="friend-status-container">
-                  <span class="friend-status ${statusClass}">${statusText}</span>
-                  ${lastSeenText ? `<span class="last-seen">${lastSeenText}</span>` : ''}
+                  <span class="friend-status ${statusClass}">${online ? 'Online' : 'Offline'}</span>
+                  ${seen ? `<span class="last-seen">${seen}</span>` : ''}
                 </div>
               </div>
             </div>
-            <button class="remove-friend-btn">Remove</button>
+            <button type="button" class="remove-friend-btn">Remove</button>
           `;
-          
-          console.log(`[🏗️ FRIENDS STATUS] Generated HTML for ${friend.username}:`, htmlContent);
-          friendCard.innerHTML = htmlContent;
-          
-          console.log(`[🔗 FRIENDS STATUS] Adding event listener for remove button (friend ID: ${friend.id})`);
-          friendCard.querySelector(".remove-friend-btn")!// @ts-ignore
-          .onclick = () => removeFriend(friend.id);
-          
-          console.log(`[📋 FRIENDS STATUS] Appending friend card to friendsList`);
-          friendsList.appendChild(friendCard);
-          
-          console.log(`[✅ FRIENDS STATUS] Successfully rendered friend: ${friend.username}`);
-        });
-        
-        console.log('[🎉 FRIENDS STATUS] Completed rendering all friends!');
-      }
+      friendCard.querySelector(".remove-friend-btn")?.addEventListener('click', () => removeFriend(friend.id));
+      friendsList.appendChild(friendCard);
     });
   }
 
@@ -232,10 +159,13 @@ export function createFriendsSection(): HTMLElement {
   sentSection.appendChild(sentList);
   container.appendChild(sentSection);
 
+  let requestsLoadId = 0;
   function loadPendingRequests() {
-    pendingList.innerHTML = "";
+    const loadId = ++requestsLoadId;
     apiService.users.listRequests().then((res) => 
       {
+      if (loadId !== requestsLoadId) return;
+      pendingList.innerHTML = "";
       let pending = [];
       if (Array.isArray(res.data?.pendingRequests)) 
       {
@@ -263,8 +193,9 @@ export function createFriendsSection(): HTMLElement {
       }
     });
     // Update sent requests section only (do not create again)
-    sentList.innerHTML = "";
     apiService.users.listSentRequests().then((res) => {
+      if (loadId !== requestsLoadId) return;
+      sentList.innerHTML = "";
       const sent = res.data?.sentRequests || [];
       if (sent.length > 0) {
         sent.forEach((req: any) => {
@@ -280,26 +211,17 @@ export function createFriendsSection(): HTMLElement {
   }
 
   // Remove friend
-  // function removeFriend(_friendId: number) {
-  //   // TODO: Implement backend remove friend endpoint
-  //   showMessage("Friend removed successfully.");
-  //   loadFriends();
-  // }
-
-    // Remove friend
-  function removeFriend(_friendId: number) {
-    // call backend API
-      apiService.users.removeFriend(_friendId).then((res) => {
-        showMessage(res.data?.message || "Response sent!");
-        showMessage("Friend removed successfully.");
-        loadFriends();
+  function removeFriend(friendId: number) {
+    apiService.users.removeFriend(friendId).then((res) => {
+      showMessage(res.error || "Friend removed successfully.");
+      loadFriends();
     });
   }
 
   // Respond to request
   function respondToRequest(requestId: number, action: string) {
     apiService.users.sendRequestResponse(requestId, action).then((res) => {
-      showMessage(res.data?.message || "Response sent!");
+      showMessage(res.error || res.data?.message || "Response sent!");
       loadPendingRequests();
       loadFriends();
     });
@@ -320,52 +242,23 @@ export function createFriendsSection(): HTMLElement {
     }, 2500);
   }
 
-  // Auto-refresh friends status every 30 seconds
-  let statusRefreshInterval: number;
-  
-  function startStatusRefresh() {
-    // Clear any existing interval
-    if (statusRefreshInterval) {
-      clearInterval(statusRefreshInterval);
+  // Refresh friends' online status every 30 seconds while this section is shown
+  const statusRefreshInterval = window.setInterval(() => {
+    if (!container.isConnected) {
+      stopStatusRefresh();
+      return;
     }
-    
-    // Refresh every 30 seconds
-    statusRefreshInterval = setInterval(() => {
-      console.log('[hanieh debug] Auto-refreshing friend statuses...');
-      loadFriends();
-    }, 30000);
-  }
-  
-  // Stop refresh when component is removed
+    loadFriends();
+  }, 30000);
   function stopStatusRefresh() {
-    if (statusRefreshInterval) {
-      clearInterval(statusRefreshInterval);
-    }
+    clearInterval(statusRefreshInterval);
   }
-  
-  // Add cleanup when container is removed from DOM
-  const observer = new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-      mutation.removedNodes.forEach((node) => {
-        if (node === container) {
-          console.log('[hanieh debug] Friends section removed, stopping status refresh');
-          stopStatusRefresh();
-        }
-      });
-    });
-  });
-  
-  // Observe the parent for removal
-  if (container.parentNode) {
-    observer.observe(container.parentNode, { childList: true });
-  }
+  onPageLeave(stopStatusRefresh);
 
   // Initial load
   loadFriends();
   loadPendingRequests();
   
-  // Start auto-refresh
-  startStatusRefresh();
 
   return container;
 }

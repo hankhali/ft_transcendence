@@ -3,6 +3,7 @@ import type { UserProfile } from '../types/index.js';
 import { languageManager } from '../translations.js';
 import { escapeHtml } from '../utils/escapeHtml';
 import { apiService } from '../services/api.js';
+import { showMessage } from '../utils/helpers';
 
 export function createProfileSettings(profile: Partial<UserProfile> = {}): HTMLElement {
   const container = document.createElement('div');
@@ -266,6 +267,7 @@ export function createProfileSettings(profile: Partial<UserProfile> = {}): HTMLE
   advancedContent.appendChild(oldPasswordField);
   advancedContent.appendChild(passwordField);
   advancedContent.appendChild(confirmPasswordField);
+  advancedContent.appendChild(createDeleteAccountSection(Boolean((profile as any).has_password !== false)));
   
   // Toggle advanced settings
   const toggleButton = advancedToggle.querySelector('.advanced-toggle-button');
@@ -310,7 +312,11 @@ export function createProfileSettings(profile: Partial<UserProfile> = {}): HTMLE
     const formData = new FormData(form);
     const profileData: Record<string, any> = {};
 
-    // Only send display_name if changed, always send bio
+    // Only send username and display_name if changed, always send bio
+    const username = formData.get('username');
+    if (typeof username === 'string' && username.trim() && username.trim() !== defaultProfile.username) {
+      profileData.username = username.trim();
+    }
     const displayName = formData.get('displayName');
     if (displayName && displayName !== defaultProfile.displayName) {
       profileData.display_name = displayName;
@@ -364,6 +370,18 @@ export function createProfileSettings(profile: Partial<UserProfile> = {}): HTMLE
       if (res.error) {
         showMessage(`Failed to update profile: ${res.error}`, 'error');
         return;
+      }
+      // A new username comes with a new login token
+      if (res.data?.user) {
+        defaultProfile.username = res.data.user.username;
+        defaultProfile.displayName = res.data.user.alias;
+        if (res.data.token) sessionStorage.setItem('token', res.data.token);
+        const stored = JSON.parse(sessionStorage.getItem('currentUser') || 'null');
+        if (stored) {
+          stored.username = res.data.user.username;
+          sessionStorage.setItem('currentUser', JSON.stringify(stored));
+          (window as any).currentUser = stored;
+        }
       }
       showMessage(res.data?.message || 'Profile updated successfully!', 'success');
       const saveBtn = form.querySelector('.save-changes-button') as HTMLButtonElement;
@@ -443,14 +461,69 @@ function createFormField({
 // Function to show delete profile confirmation modal - REMOVED (unused)
 // // function showDeleteProfileModal() { // REMOVED ... }
 
-// Use the global showMessage function from main.ts
-const showMessage = (window as any).showMessage || ((text: string, type: string) => {
-  console.log(`${type.toUpperCase()}: ${text}`);
-  // No alert fallback; only use neon-styled message
-});
+// "Delete account" area: a warning, the password (for password accounts) and the button
+function createDeleteAccountSection(needsPassword: boolean): HTMLElement {
+  const t = languageManager.getTranslations();
+  const s = t.profile.settings;
+  const section = document.createElement('div');
+  section.className = 'form-section delete-account-section';
+
+  const heading = document.createElement('h4');
+  heading.className = 'form-label';
+  heading.textContent = s.accountDeletion;
+  const warning = document.createElement('p');
+  warning.className = 'delete-account-warning';
+  warning.textContent = `${s.warningDescription} ${s.deleteWhat}`;
+  section.appendChild(heading);
+  section.appendChild(warning);
+
+  let passwordInput: HTMLInputElement | null = null;
+  if (needsPassword) {
+    const field = createFormField({
+      label: s.deletePasswordLabel,
+      name: 'deletePassword',
+      type: 'password',
+      autoComplete: 'current-password'
+    });
+    passwordInput = field.querySelector('input');
+    section.appendChild(field);
+  }
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'settings-button delete-account-button';
+  button.innerHTML = '<span class="button-icon"><i class="fas fa-trash"></i></span>';
+  const label = document.createElement('span');
+  label.className = 'button-text';
+  label.textContent = s.deleteAccount;
+  button.appendChild(label);
+  section.appendChild(button);
+
+  button.addEventListener('click', () => {
+    const password = passwordInput ? passwordInput.value : '';
+    if (passwordInput && !password) {
+      showMessage(s.deletePasswordLabel, 'error');
+      passwordInput.focus();
+      return;
+    }
+    showConfirmationModal(s.warningTitle, `${s.warningDescription} ${s.deleteWhat}`, async () => {
+      const res = await apiService.users.deleteMyAccount(password);
+      if (res.error) {
+        showMessage(res.error, 'error');
+        return;
+      }
+      sessionStorage.removeItem('token');
+      sessionStorage.removeItem('isLoggedIn');
+      sessionStorage.removeItem('currentUser');
+      showMessage(s.accountDeleted, 'success');
+      setTimeout(() => window.location.assign('/'), 1200);
+    }, s.deleteAccount);
+  });
+  return section;
+}
 
 // Custom confirmation modal function
-function showConfirmationModal(title: string, message: string, onConfirm: () => void) {
+function showConfirmationModal(title: string, message: string, onConfirm: () => void, confirmLabel = 'Remove') {
   // Create modal overlay
   const modal = document.createElement('div');
   modal.className = 'confirmation-modal';
@@ -469,7 +542,7 @@ function showConfirmationModal(title: string, message: string, onConfirm: () => 
       </div>
       <div class="confirmation-modal-actions">
         <button class="confirmation-btn confirmation-btn-cancel">Cancel</button>
-        <button class="confirmation-btn confirmation-btn-confirm">Remove</button>
+        <button class="confirmation-btn confirmation-btn-confirm">${escapeHtml(confirmLabel)}</button>
       </div>
     </div>
   `;
@@ -484,12 +557,14 @@ function showConfirmationModal(title: string, message: string, onConfirm: () => 
   const cancelBtn = modal.querySelector('.confirmation-btn-cancel') as HTMLButtonElement;
   const confirmBtn = modal.querySelector('.confirmation-btn-confirm') as HTMLButtonElement;
   
-  // Close modal function
+  // Close modal function (also stops listening for Escape)
   const closeModal = () => {
+    document.removeEventListener('keydown', handleEscape);
     modal.classList.remove('show');
-    setTimeout(() => {
-      document.body.removeChild(modal);
-    }, 300);
+    setTimeout(() => modal.remove(), 300);
+  };
+  const handleEscape = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') closeModal();
   };
   
   // Cancel button
@@ -509,11 +584,5 @@ function showConfirmationModal(title: string, message: string, onConfirm: () => 
   });
   
   // Close on Escape key
-  const handleEscape = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      closeModal();
-      document.removeEventListener('keydown', handleEscape);
-    }
-  };
   document.addEventListener('keydown', handleEscape);
 }

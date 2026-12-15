@@ -21,6 +21,21 @@ const googleEnabled = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.
 const frontendUrl = () => process.env.FRONTEND_URL || process.env.RENDER_EXTERNAL_URL || '';
 const callbackUrl = () => process.env.GOOGLE_CALLBACK_URL || `${frontendUrl()}/auth/google/callback`;
 
+// A username for a Google account, made from the part of the email before
+// the @ ("jane.doe@example.com" -> "jane_doe"), at most 15 characters, with a
+// number added when it is already taken. The email itself is never shown.
+function uniqueUsername(email) {
+  const db = require('../queries/database');
+  const base = (String(email || '').split('@')[0].replace(/[^A-Za-z0-9_]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || 'player').slice(0, 12);
+  const taken = (name) => Boolean(db.prepare('SELECT 1 FROM users WHERE username = ?').get(name));
+  if (!taken(base)) return base;
+  for (let n = 2; n < 1000; n++) {
+    const candidate = `${base}${n}`.slice(0, 15);
+    if (!taken(candidate)) return candidate;
+  }
+  return `${base}${crypto.randomInt(1000, 99999)}`.slice(0, 15);
+}
+
 async function authRoutes(fastify, options) {
   // Tells the frontend which sign-in options to show
   fastify.get('/auth/config', async () => ({ googleEnabled: googleEnabled() }));
@@ -104,11 +119,21 @@ async function authRoutes(fastify, options) {
       let user;
       if (existingUser) {
         user = existingUser;
+        // Older Google accounts got their whole email as username, which other
+        // players could see in friend search: give them a proper one.
+        if (user.username.includes('@')) {
+          const username = uniqueUsername(user.username);
+          db.prepare('UPDATE users SET username = ? WHERE id = ?').run(username, user.id);
+          if (!user.alias || user.alias.includes('@')) {
+            db.prepare('UPDATE users SET alias = ? WHERE id = ?').run(username, user.id);
+          }
+          user = db.prepare('SELECT id, username, alias, email, avatar FROM users WHERE id = ?').get(user.id);
+        }
       } else if (emailTaken) {
         return reply.redirect(`${frontendUrl()}/?error=email_in_use`);
       } else {
-        const usernameToUse = profile.email || `google_${profile.id.substring(0, 10)}`;
-        const aliasToUse = profile.name || profile.email || `user_${profile.id.substring(0, 6)}`;
+        const usernameToUse = uniqueUsername(profile.email);
+        const aliasToUse = String(profile.name || usernameToUse).slice(0, 15);
         
         const insert = db.prepare('INSERT INTO users (alias, username, email, google_id) VALUES (?, ?, ?, ?)');
         const info = insert.run(aliasToUse, usernameToUse, profile.email, profile.id);

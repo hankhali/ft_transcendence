@@ -199,6 +199,9 @@ export interface Translations {
       deleteWarning: string;
       warningTitle: string;
       warningDescription: string;
+      deleteWhat: string;
+      deletePasswordLabel: string;
+      accountDeleted: string;
       saveChanges: string;
     };
     statistics: {
@@ -500,6 +503,9 @@ export const translations: Record<string, Translations> = {
         deleteWarning: "⚠️ This action cannot be undone",
         warningTitle: "Warning: Permanent Action",
         warningDescription: "Once you delete your profile, there is no going back. This action cannot be undone and will permanently remove:",
+        deleteWhat: "your profile, avatar, match history, friends and the tournaments you created.",
+        deletePasswordLabel: "Confirm with your password",
+        accountDeleted: "Your account has been deleted.",
         saveChanges: "SAVE CHANGES"
       },
       statistics: {
@@ -793,6 +799,9 @@ export const translations: Record<string, Translations> = {
         deleteWarning: "⚠️ Cette action ne peut pas être annulée",
         warningTitle: "Attention : Action permanente",
         warningDescription: "Une fois que vous supprimez votre profil, il n'y a pas de retour en arrière. Cette action ne peut pas être annulée et supprimera définitivement :",
+        deleteWhat: "votre profil, votre avatar, votre historique de matchs, vos amis et les tournois que vous avez créés.",
+        deletePasswordLabel: "Confirmez avec votre mot de passe",
+        accountDeleted: "Votre compte a été supprimé.",
         saveChanges: "SAUVEGARDER LES MODIFICATIONS"
       },
       statistics: {
@@ -1086,6 +1095,9 @@ export const translations: Record<string, Translations> = {
         deleteWarning: "⚠️ Esta acción no se puede deshacer",
         warningTitle: "Advertencia: Acción permanente",
         warningDescription: "Una vez que elimines tu perfil, no hay vuelta atrás. Esta acción no se puede deshacer y eliminará permanentemente:",
+        deleteWhat: "tu perfil, tu avatar, tu historial de partidas, tus amigos y los torneos que creaste.",
+        deletePasswordLabel: "Confirma con tu contraseña",
+        accountDeleted: "Tu cuenta ha sido eliminada.",
         saveChanges: "GUARDAR CAMBIOS"
       },
       statistics: {

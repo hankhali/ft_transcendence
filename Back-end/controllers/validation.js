@@ -1,4 +1,4 @@
-// Small helpers shared by the match and tournament controllers.
+// Small checks shared by the controllers.
 
 // An error that carries the HTTP status the route should answer with.
 function httpError(statusCode, message) {
@@ -20,4 +20,13 @@ function assertMatchScore(scoreA, scoreB) {
     }
 }
 
-module.exports = { httpError, assertMatchScore, WINNING_SCORE };
+// One password rule for sign-up and password changes: at least 8 characters
+// with an uppercase letter, a lowercase letter, a number and one of @$!%*?&
+const STRONG_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+function assertStrongPassword(password) {
+    if (typeof password !== 'string' || !STRONG_PASSWORD.test(password)) {
+        throw httpError(400, 'Password must be at least 8 characters long and include uppercase, lowercase, number, and one of @$!%*?&');
+    }
+}
+
+module.exports = { httpError, assertMatchScore, assertStrongPassword, WINNING_SCORE };

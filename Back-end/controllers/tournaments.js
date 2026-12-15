@@ -37,31 +37,26 @@ async function createTournament(name, created_by, creator_alias, min_players, ma
     //check logged in user who is creating the tournaments
     const creator = db.prepare('SELECT * FROM users WHERE id = ?').get(created_by);
     if(!creator){
-        throw new Error('User not found');
+        throw httpError(404, 'User not found');
     }
 
     const MIN_NAME_LENGTH = 3;
-    if(!name){
-        throw new Error('Tournament name is required');
+    const MAX_NAME_LENGTH = 50;
+    if(typeof name !== 'string' || name.trim().length < MIN_NAME_LENGTH || name.trim().length > MAX_NAME_LENGTH){
+        throw httpError(400, `Tournament name must be ${MIN_NAME_LENGTH} to ${MAX_NAME_LENGTH} characters`);
     }
-    if(typeof name !== 'string' || name.length < MIN_NAME_LENGTH){
-        throw new Error(`Tournament name must be a string with at least ${MIN_NAME_LENGTH} characters`);
+    name = name.trim();
+    // Brackets are a single final (2 players) or semi-finals and a final (4 players)
+    min_players = Number(min_players);
+    max_players = Number(max_players);
+    if(![2, 4].includes(max_players) || ![2, 4].includes(min_players) || min_players > max_players){
+        throw httpError(400, 'A tournament has 2 or 4 players');
     }
-    if(min_players < 2){
-        throw new Error('Minimum players must be at least 2');
-    }
-    if(max_players < min_players){
-        throw new Error('Maximum players must be greater than or equal to minimum players');
-    }
-    
-    // Validate creator_alias
-    if(!creator_alias || typeof creator_alias !== 'string' || creator_alias.trim().length === 0){
-        throw new Error('Creator alias is required and must be a non-empty string');
+
+    if(typeof creator_alias !== 'string' || creator_alias.trim().length === 0 || creator_alias.trim().length > 20){
+        throw httpError(400, 'Creator alias must be between 1 and 20 characters');
     }
     const trimmedCreatorAlias = creator_alias.trim();
-    if(trimmedCreatorAlias.length < 1 || trimmedCreatorAlias.length > 20){
-        throw new Error('Creator alias must be between 1 and 20 characters');
-    }
     
     //insert into tournaments table
     const insert = db.prepare(`INSERT INTO tournaments (name, created_by, creator_alias, min_players, max_players, status) VALUES (?, ?, ?, ?, ?, 'pending')`).run(name, created_by, trimmedCreatorAlias, min_players, max_players);
@@ -92,15 +87,12 @@ async function joinTournament(tournamentId, tournamentAlias, userId){
     tournamentId = tournament.id;
     const count = db.prepare('SELECT COUNT(*) as total FROM tournament_players WHERE tournament_id = ?').get(tournamentId).total;
     if(count >= tournament.max_players){
-        throw new Error('This tournament is full');
-    }
-    if(!tournamentAlias || tournamentAlias.trim().length === 0){
-        throw new Error('Nickname is required for this tournament');
+        throw httpError(409, 'This tournament is full');
     }
     //check if alias is unique for this tournament
     const isAliasExists = db.prepare('SELECT * FROM tournament_players WHERE tournament_id = ? AND tournament_alias = ?').get(tournamentId, tournamentAlias);
     if(isAliasExists){
-        throw new Error('This nickname is already taken in this tournament. Please choose another one.');
+        throw httpError(409, 'This nickname is already taken in this tournament. Please choose another one.');
     }
     //insert into tournament_players table
     const insert = db.prepare('INSERT INTO tournament_players (tournament_id, tournament_alias, status) VALUES (?, ?, \'joined\')').run(tournamentId, tournamentAlias);
@@ -261,6 +253,12 @@ async function startTournament(tournamentId, userId){
     if(tournament.status !== 'pending'){
         throw httpError(409, 'This tournament has already started');
     }
+    // The bracket only works with exactly 2 or 4 players
+    const playerCount = db.prepare('SELECT COUNT(*) AS total FROM tournament_players WHERE tournament_id = ?').get(tournament.id).total;
+    if (playerCount !== 2 && playerCount !== 4) {
+        throw httpError(400, `A tournament needs exactly 2 or 4 players (it has ${playerCount})`);
+    }
+    tournamentId = tournament.id;
     db.prepare(`UPDATE tournaments SET status = 'started' WHERE id = ?`).run(tournamentId);
   
     //start the match depending on the number of players (4 = semifinal / 2 = final)
@@ -386,7 +384,7 @@ async function declareChampion(tournamentId, winner){
     // mark the tournament as finished and record winner
     db.prepare(`
         UPDATE tournaments
-        SET status = 'finished', finished_at = CURRENT_TIMESTAMP, creator_alias = ?
+        SET status = 'finished', finished_at = CURRENT_TIMESTAMP, champion_alias = ?
         WHERE id = ?
     `).run(winner.tournament_alias, tournamentId);
 

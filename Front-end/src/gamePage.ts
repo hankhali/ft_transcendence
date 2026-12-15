@@ -1,6 +1,7 @@
 // @ts-ignore
 import { PongGame, create1v1Game, createAIGame, Player } from './pongGame.js';
 import { escapeHtml } from './utils/escapeHtml';
+import { onPageLeave } from './utils/pageCleanup';
 import { showGameCustomizationModal } from './components/GameCustomizationModal.js';
 import type { GameCustomizationSettings } from './components/GameCustomization.js';
 /// <reference path="./services/api.d.ts" />
@@ -53,6 +54,9 @@ export class GamePage {
   private isFullscreen = false;
   private onNavigateBack?: () => void;
   public suppressModal: boolean = false;
+
+  private escapeHandler: ((e: KeyboardEvent) => void) | null = null;
+  private removePageLeaveHook: (() => void) | null = null;
 
   constructor(container: HTMLElement, onNavigateBack?: () => void) {
     this.container = container;
@@ -506,9 +510,13 @@ export class GamePage {
 
     // Game end modal buttons REMOVED
 
-    // Keyboard shortcuts
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
+    // Escape leaves fullscreen, or leaves the game. Registered once per page
+    // and removed in cleanup().
+    if (!this.escapeHandler) {
+      this.escapeHandler = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape') return;
+        // The game was replaced without the router (for example the tournament bracket)
+        if (!this.container.isConnected) { this.cleanup(); return; }
         if (this.isFullscreen) {
           this.exitFullscreen();
         } else {
@@ -517,8 +525,11 @@ export class GamePage {
             this.onNavigateBack();
           }
         }
-      }
-    });
+      };
+      document.addEventListener('keydown', this.escapeHandler);
+      // Leaving the page through the menu or the browser's back button stops the game too
+      this.removePageLeaveHook = onPageLeave(() => this.cleanup());
+    }
   }
 
   private startGame(): void {
@@ -732,6 +743,14 @@ export class GamePage {
   }
 
   public cleanup(): void {
+    if (this.escapeHandler) {
+      document.removeEventListener('keydown', this.escapeHandler);
+      this.escapeHandler = null;
+    }
+    if (this.removePageLeaveHook) {
+      this.removePageLeaveHook();
+      this.removePageLeaveHook = null;
+    }
     if (this.game) {
       this.game.destroy();
       this.game = null;

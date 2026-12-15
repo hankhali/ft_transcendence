@@ -18,6 +18,12 @@ dist/
 *.sqlite
 *.sqlite3
 
+# Private keys (the local HTTPS key stays on your machine only)
+*.key
+*.pem
+*.p12
+*.pfx
+
 # Uploaded images (keep the default avatars the app ships with)
 Back-end/uploads/*
 !Back-end/uploads/default.jpg

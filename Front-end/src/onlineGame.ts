@@ -505,10 +505,27 @@ export class OnlineGamePage {
     };
   }
 
+  // Draw at the canvas's on-screen size times the screen's pixel density so the field stays sharp.
+  // Everything below still draws in field units (field.width x field.height); only the pixel grid changes.
+  private fitCanvasToScreen(ctx: CanvasRenderingContext2D, f: { width: number; height: number }): void {
+    const canvas = ctx.canvas;
+    const dpr = window.devicePixelRatio || 1;
+    const shownWidth = canvas.clientWidth || f.width;
+    const scale = Math.min(2, Math.max(1, (shownWidth / f.width) * dpr));
+    const width = Math.round(f.width * scale);
+    const height = Math.round(f.height * scale);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+
   private draw(): void {
     const ctx = this.ctx;
     if (!ctx) return;
     const f = this.field;
+    this.fitCanvasToScreen(ctx, f);
     const view = this.currentView();
 
     // Background and center line (same look as the local game)

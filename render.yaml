@@ -13,6 +13,9 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      # Creates the demo1 and demo2 accounts used in the README.
+      - key: SEED_DEMO
+        value: "1"
       - key: JWT_SECRET
         generateValue: true
       - key: SESSION_SECRET

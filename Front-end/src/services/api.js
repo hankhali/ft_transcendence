@@ -29,6 +29,16 @@ const onevone = {
 // Base API URL - use relative URLs to go through nginx proxy
 const API_BASE_URL = ''; 
 
+// A 401 means the saved login has expired or the account is gone:
+// forget it and send the player to the login page.
+function handleExpiredSession(response, hadToken) {
+  if (response.status !== 401 || !hadToken) return;
+  sessionStorage.removeItem("token");
+  sessionStorage.removeItem("isLoggedIn");
+  sessionStorage.removeItem("currentUser");
+  window.location.assign("/login");
+}
+
 // Generic fetch wrapper
 async function fetchApi(endpoint, options){
   try {
@@ -50,6 +60,7 @@ async function fetchApi(endpoint, options){
       headers,
     });
 
+    handleExpiredSession(response, Boolean(token));
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.error || `API error: ${response.status} ${response.statusText}`);
@@ -204,6 +215,7 @@ const apiService = {
         headers: token ? { "Authorization": `Bearer ${token}` } : {},
         body: formData
       });
+      handleExpiredSession(response, Boolean(token));
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || `API error: ${response.status} ${response.statusText}`);

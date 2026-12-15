@@ -1,4 +1,5 @@
 // Tournament Bracket Modal for 4-player knockout
+import { escapeHtml } from '../utils/escapeHtml';
 // This is a simple modal that collects 4 player names and displays a bracket
 
 import { languageManager } from '../translations';
@@ -527,7 +528,7 @@ export function showTournamentBracketModal() {
     errorDiv.innerHTML = `
       <div class="error-content">
         <span class="error-icon">⚠️</span>
-        <span class="error-text">${message}</span>
+        <span class="error-text">${escapeHtml(message)}</span>
       </div>
     `;
     
@@ -649,9 +650,9 @@ export function showTournamentBracketModal() {
       <p class="subtitle">${t.games.tournaments.modal.selectAlias}</p>
       <div class="player-selection-grid">
         ${players.map((player: string, index: number) => `
-          <div class="player-selection-card" data-player="${player}" data-index="${index}">
+          <div class="player-selection-card" data-player="${escapeHtml(player)}" data-index="${index}">
             <div class="player-selection-number">P${index + 1}</div>
-            <div class="player-selection-name">${player}</div>
+            <div class="player-selection-name">${escapeHtml(player)}</div>
             <div class="player-selection-indicator">👤</div>
           </div>
         `).join('')}
@@ -818,13 +819,13 @@ async function showMatchmakingAnimation(players: string[], tournamentId: number 
           <div class="slot-machine-match">
             <div class="player-slot" data-slot="match1-player1">
               <div class="slot-reel">
-                ${players.map(player => `<div class="slot-name">${player}</div>`).join('')}
+                ${players.map(player => `<div class="slot-name">${escapeHtml(player)}</div>`).join('')}
               </div>
             </div>
             <div class="vs-divider">VS</div>
             <div class="player-slot" data-slot="match1-player2">
               <div class="slot-reel">
-                ${players.map(player => `<div class="slot-name">${player}</div>`).join('')}
+                ${players.map(player => `<div class="slot-name">${escapeHtml(player)}</div>`).join('')}
               </div>
             </div>
           </div>
@@ -836,13 +837,13 @@ async function showMatchmakingAnimation(players: string[], tournamentId: number 
           <div class="slot-machine-match">
             <div class="player-slot" data-slot="match2-player1">
               <div class="slot-reel">
-                ${players.map(player => `<div class="slot-name">${player}</div>`).join('')}
+                ${players.map(player => `<div class="slot-name">${escapeHtml(player)}</div>`).join('')}
               </div>
             </div>
             <div class="vs-divider">VS</div>
             <div class="player-slot" data-slot="match2-player2">
               <div class="slot-reel">
-                ${players.map(player => `<div class="slot-name">${player}</div>`).join('')}
+                ${players.map(player => `<div class="slot-name">${escapeHtml(player)}</div>`).join('')}
               </div>
             </div>
           </div>
@@ -1206,7 +1207,7 @@ async function showMatchmakingAnimation(players: string[], tournamentId: number 
       const slot = matchmakingContainer.querySelector(`[data-slot="${slotId}"] .slot-reel`);
       if (slot) {
         // Instead of positioning, directly replace the content with the correct name
-        (slot as HTMLElement).innerHTML = `<div class="slot-name" style="height: 80px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.1em; font-weight: 600; background: linear-gradient(135deg, rgba(0, 255, 247, 0.1), rgba(255, 0, 234, 0.1));">${playerName}</div>`;
+        (slot as HTMLElement).innerHTML = `<div class="slot-name" style="height: 80px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 1.1em; font-weight: 600; background: linear-gradient(135deg, rgba(0, 255, 247, 0.1), rgba(255, 0, 234, 0.1));">${escapeHtml(playerName)}</div>`;
         (slot as HTMLElement).style.transform = 'translateY(0px)';
         (slot as HTMLElement).style.transition = 'all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
         console.log(`[DEBUG] Setting ${slotId} to ${playerName} - content replaced`);
@@ -1367,9 +1368,9 @@ function showBracket(players: string[]) {
           <div class="match" data-match="1">
             <div class="match-header">${t.games.tournaments.modal.match1Semifinal}</div>
             <div class="match-players">
-              <div class="player" data-player="${players[0]}">${players[0]}</div>
+              <div class="player" data-player="${escapeHtml(players[0])}">${escapeHtml(players[0])}</div>
               <div class="vs-divider">${t.games.tournaments.modal.vs}</div>
-              <div class="player" data-player="${players[1]}">${players[1]}</div>
+              <div class="player" data-player="${escapeHtml(players[1])}">${escapeHtml(players[1])}</div>
             </div>
             <div class="start-match-btn-container">
               <button class="btn btn-primary start-match-btn" data-match="1">${t.games.tournaments.modal.startMatch}</button>
@@ -1378,9 +1379,9 @@ function showBracket(players: string[]) {
           <div class="match" data-match="2">
             <div class="match-header">${t.games.tournaments.modal.match2Semifinal}</div>
             <div class="match-players">
-              <div class="player" data-player="${players[2]}">${players[2]}</div>
+              <div class="player" data-player="${escapeHtml(players[2])}">${escapeHtml(players[2])}</div>
               <div class="vs-divider">${t.games.tournaments.modal.vs}</div>
-              <div class="player" data-player="${players[3]}">${players[3]}</div>
+              <div class="player" data-player="${escapeHtml(players[3])}">${escapeHtml(players[3])}</div>
             </div>
             <div class="start-match-btn-container">
               <button class="btn btn-primary start-match-btn" data-match="2">${t.games.tournaments.modal.startMatch}</button>
@@ -1643,7 +1644,7 @@ function showBracket(players: string[]) {
                             ${t.games.tournaments.modal.champion}
                           </h1>
                           <h2 style="color: #8B4513; font-size: 2.5em; margin: 20px 0; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">
-                            ${winner}
+                            ${escapeHtml(winner)}
                           </h2>
                           <p style="color: #8B4513; font-size: 1.3em; margin: 20px 0;">
                             Congratulations on winning the tournament!
@@ -1878,7 +1879,7 @@ function showBracket(players: string[]) {
         // Add winner display to match 1
         const winnerDiv = document.createElement('div');
         winnerDiv.className = 'match-winner';
-        winnerDiv.innerHTML = `<strong>🏆 Winner: ${results['1']}</strong>`;
+        winnerDiv.innerHTML = `<strong>🏆 Winner: ${escapeHtml(results['1'])}</strong>`;
         winnerDiv.style.cssText = 'color: #4CAF50; font-weight: bold; text-align: center; margin-top: 10px; font-size: 1.1em;';
         match1Element.appendChild(winnerDiv);
         
@@ -1919,7 +1920,7 @@ function showBracket(players: string[]) {
         // Add winner display to match 2
         const winnerDiv = document.createElement('div');
         winnerDiv.className = 'match-winner';
-        winnerDiv.innerHTML = `<strong>🏆 Winner: ${results['2']}</strong>`;
+        winnerDiv.innerHTML = `<strong>🏆 Winner: ${escapeHtml(results['2'])}</strong>`;
         winnerDiv.style.cssText = 'color: #4CAF50; font-weight: bold; text-align: center; margin-top: 10px; font-size: 1.1em;';
         match2Element.appendChild(winnerDiv);
         
@@ -1961,7 +1962,7 @@ function showBracket(players: string[]) {
       if (finalElement) {
         const winnerDiv = document.createElement('div');
         winnerDiv.className = 'tournament-champion';
-        winnerDiv.innerHTML = `<h2 style="color: #FFD700; text-align: center; margin-top: 20px;">🏆 CHAMPION: ${results['final']} 🏆</h2>`;
+        winnerDiv.innerHTML = `<h2 style="color: #FFD700; text-align: center; margin-top: 20px;">🏆 CHAMPION: ${escapeHtml(results['final'])} 🏆</h2>`;
         finalElement.appendChild(winnerDiv);
         
         // DISABLE FINAL button since tournament is complete

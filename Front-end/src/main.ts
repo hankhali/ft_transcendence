@@ -8,6 +8,7 @@ import { languageManager } from "./translations";
 import { create1v1GamePage, createAIGamePage } from "./gamePage.js";
 import { createOnlineGamePage } from "./onlineGame";
 import { apiService } from "./services/api";
+import { escapeHtml } from "./utils/escapeHtml";
 
 // Global variables for message display
 window.messageTimeout = null;
@@ -1627,7 +1628,7 @@ function createDashboardSection(userData: any): HTMLElement {
   dashboardHeader.className = "dashboard-header";
   dashboardHeader.innerHTML = `
     <div class="welcome-banner">
-      <h2>WELCOME BACK, ${(userData && userData.username ? userData.username.toUpperCase() : 'PLAYER')}!</h2>
+      <h2>WELCOME BACK, ${escapeHtml(userData && userData.username ? userData.username.toUpperCase() : 'PLAYER')}!</h2>
       <p>${t.profile.dashboard.overview}</p>
     </div>
   `;
@@ -1929,7 +1930,7 @@ function createRecentMatchesSummary(recentMatches: any[]): HTMLElement {
         <i class="fas ${resultIcon}"></i>
       </div>
       <div class="match-info">
-        <div class="opponent-name">${match.opponent}</div>
+        <div class="opponent-name">${escapeHtml(match.opponent)}</div>
         <div class="match-details">${scoreText}${durationText}</div>
       </div>
   <div class="match-date">${match.date && typeof match.date.toLocaleDateString === 'function' ? match.date.toLocaleDateString() : ''}</div>
@@ -2172,9 +2173,9 @@ function createMatchHistorySection(matchHistory: any[]): HTMLElement {
         <span class="result-text">${resultText}</span>
       </div>
       <div class="match-opponent">
-        <img src="${match.opponentAvatar}" alt="${match.opponent}'s avatar" class="opponent-avatar" />
+        <img src="${escapeHtml(match.opponentAvatar)}" alt="${escapeHtml(match.opponent)}'s avatar" class="opponent-avatar" />
         <div class="opponent-info">
-          <div class="opponent-name">${match.opponent}</div>
+          <div class="opponent-name">${escapeHtml(match.opponent)}</div>
           <div class="game-type">${match.gameType === '1v1' ? t.profile.history.match1v1 : t.profile.history.tournament}</div>
         </div>
       </div>
@@ -2858,6 +2859,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Check for Google OAuth token in URL hash
   checkGoogleOAuthToken();
 function checkGoogleOAuthToken(): void {
+  // The server redirects here with ?error=... when Google sign-in fails.
+  const params = new URLSearchParams(window.location.search);
+  const oauthError = params.get("error");
+  if (oauthError) {
+    const form = languageManager.getTranslations().auth.form;
+    showMessage(oauthError === "email_in_use" ? form.googleEmailInUse : form.googleFailed, "error");
+    params.delete("error");
+    const query = params.toString();
+    history.replaceState(null, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
+  }
   console.log("[Google OAuth] Checking for token in URL hash...");
   console.log("[Google OAuth] Current hash:", window.location.hash);
   const hash = window.location.hash;

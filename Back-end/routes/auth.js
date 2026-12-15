@@ -1,4 +1,18 @@
-const fastify = require('fastify');
+const crypto = require('crypto');
+
+// A random value sent to Google and kept in a short-lived cookie. Google sends
+// it back, and the callback only continues when both match, so another site
+// can't push its own Google login into this browser.
+const STATE_COOKIE = 'oauth_state';
+function readCookie(request, name) {
+  const header = request.headers.cookie || '';
+  const found = header.split(';').map((part) => part.trim()).find((part) => part.startsWith(name + '='));
+  return found ? decodeURIComponent(found.slice(name.length + 1)) : null;
+}
+function stateCookie(value, maxAge) {
+  const secure = (process.env.FRONTEND_URL || process.env.RENDER_EXTERNAL_URL || '').startsWith('https') ? '; Secure' : '';
+  return `${STATE_COOKIE}=${encodeURIComponent(value)}; Path=/auth/google; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
+}
 
 // Google sign-in is optional. Without GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
 // the routes below stay off and the frontend hides the Google button.
@@ -16,22 +30,30 @@ async function authRoutes(fastify, options) {
     if (!googleEnabled()) {
       return reply.redirect(`${frontendUrl()}/?error=google_disabled`);
     }
+    const state = crypto.randomBytes(24).toString('hex');
     const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
-      `client_id=${process.env.GOOGLE_CLIENT_ID}&` +
+      `client_id=${encodeURIComponent(process.env.GOOGLE_CLIENT_ID)}&` +
       `redirect_uri=${encodeURIComponent(callbackUrl())}&` +
-      `scope=profile email&` +
+      `scope=${encodeURIComponent('profile email')}&` +
       `response_type=code&` +
-      `access_type=offline`;
-    
+      `state=${state}`;
+
+    reply.header('Set-Cookie', stateCookie(state, 600));
     return reply.redirect(authUrl);
   });
 
   // Google OAuth callback route
   fastify.get('/auth/google/callback', async (request, reply) => {
-    const { code } = request.query;
-    
+    const { code, state } = request.query;
+    const expectedState = readCookie(request, STATE_COOKIE);
+    reply.header('Set-Cookie', stateCookie('', 0)); // one use only
+
     if (!googleEnabled()) {
       return reply.redirect(`${frontendUrl()}/?error=google_disabled`);
+    }
+    if (!state || !expectedState || state.length !== expectedState.length ||
+        !crypto.timingSafeEqual(Buffer.from(state), Buffer.from(expectedState))) {
+      return reply.redirect(`${frontendUrl()}/?error=oauth_failed`);
     }
     if (!code) {
       return reply.redirect(`${frontendUrl()}/?error=no_code`);
@@ -68,17 +90,22 @@ async function authRoutes(fastify, options) {
 
       const profile = await profileResponse.json();
       
-      if (!profile.id) {
+      if (!profile.id || !profile.email || profile.verified_email !== true) {
         return reply.redirect(`${frontendUrl()}/?error=profile_failed`);
       }
 
-      // Find or create user in database
+      // Find the account already linked to this Google account, or create one.
+      // An existing password account with the same email is never taken over:
+      // registering doesn't prove the email belongs to that person.
       const db = fastify.db || require('../queries/database');
-      const existingUser = db.prepare('SELECT id, username, alias, email, avatar FROM users WHERE google_id = ? OR email = ?').get(profile.id, profile.email);
-      
+      const existingUser = db.prepare('SELECT id, username, alias, email, avatar FROM users WHERE google_id = ?').get(profile.id);
+      const emailTaken = !existingUser && db.prepare('SELECT id FROM users WHERE email = ?').get(profile.email);
+
       let user;
       if (existingUser) {
         user = existingUser;
+      } else if (emailTaken) {
+        return reply.redirect(`${frontendUrl()}/?error=email_in_use`);
       } else {
         const usernameToUse = profile.email || `google_${profile.id.substring(0, 10)}`;
         const aliasToUse = profile.name || profile.email || `user_${profile.id.substring(0, 6)}`;
@@ -93,7 +120,7 @@ async function authRoutes(fastify, options) {
       const token = fastify.jwt.sign({ 
         id: user.id, 
         username: user.username 
-      }, { expiresIn: '2h' });
+      }, { expiresIn: '24h' });
 
       // Redirect to frontend with token
       return reply.redirect(`${frontendUrl()}/#token=${encodeURIComponent(token)}`);

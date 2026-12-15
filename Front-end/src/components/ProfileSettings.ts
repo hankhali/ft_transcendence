@@ -1,6 +1,7 @@
 import './ProfileSettings.css';
 import type { UserProfile } from '../types/index.js';
 import { languageManager } from '../translations.js';
+import { escapeHtml } from '../utils/escapeHtml';
 import { apiService } from '../services/api.js';
 
 export function createProfileSettings(profile: Partial<UserProfile> = {}): HTMLElement {
@@ -58,7 +59,7 @@ export function createProfileSettings(profile: Partial<UserProfile> = {}): HTMLE
   if (!defaultProfile.avatar || defaultProfile.avatar === 'default.jpg') {
     avatarPreview.innerHTML = `<img src="/uploads/default.jpg" alt="Default Avatar" class="avatar-img" />`;
   } else {
-    avatarPreview.innerHTML = `<img src="/uploads/${defaultProfile.avatar}" alt="Avatar" class="avatar-img" />`;
+    avatarPreview.innerHTML = `<img src="/uploads/${escapeHtml(defaultProfile.avatar)}" alt="Avatar" class="avatar-img" />`;
   }
 
   const avatarInput = document.createElement('input');
@@ -83,7 +84,7 @@ export function createProfileSettings(profile: Partial<UserProfile> = {}): HTMLE
         console.log('[DEBUG] Avatar upload successful, updating preview');
         // Fix: Use res.file instead of res.data.file since response is direct
         const fileName = (res as any).file;
-        avatarPreview.innerHTML = `<img src="/uploads/${fileName}" alt="Avatar" class="avatar-img" />`;
+        avatarPreview.innerHTML = `<img src="/uploads/${escapeHtml(fileName)}" alt="Avatar" class="avatar-img" />`;
         showMessage('Avatar uploaded successfully!', 'success');
         
         // Update the main avatar display as well
@@ -461,10 +462,10 @@ function showConfirmationModal(title: string, message: string, onConfirm: () => 
         <div class="confirmation-modal-icon">
           <i class="fas fa-exclamation-triangle"></i>
         </div>
-        <h3 class="confirmation-modal-title">${title}</h3>
+        <h3 class="confirmation-modal-title">${escapeHtml(title)}</h3>
       </div>
       <div class="confirmation-modal-message">
-        ${message}
+        ${escapeHtml(message)}
       </div>
       <div class="confirmation-modal-actions">
         <button class="confirmation-btn confirmation-btn-cancel">Cancel</button>

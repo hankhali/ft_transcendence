@@ -26,11 +26,6 @@ async function tournamentRoutes(fastify, options){
         }
     });
 
-    //delete tournaments (for debug)
-    fastify.delete('/tournament-delete', async (request, reply) => {
-        db.prepare('DELETE FROM tournaments').run();
-        return { message: 'All tournaments deleted' };
-    });
     //list all tournament (for debug)
     fastify.get('/tournaments', async (request, reply) => {
         try{
@@ -91,11 +86,11 @@ async function tournamentRoutes(fastify, options){
     fastify.post('/tournament/join', { preHandler: [fastify.authenticate] }, async (request, reply) => {
         try{
             const { tournamentId, tournamentAlias } = request.body;
-            const joinGuest = await joinTournament(tournamentId, tournamentAlias);
+            const joinGuest = await joinTournament(tournamentId, tournamentAlias, request.user.id);
             return reply.code(200).send(joinGuest);
         }
         catch(error){
-            return reply.code(400).send({ error: error.message });
+            return reply.code(error.statusCode || 400).send({ error: error.message });
         }
     });
 
@@ -103,11 +98,11 @@ async function tournamentRoutes(fastify, options){
     fastify.post('/tournaments/:id/start', { preHandler: [fastify.authenticate] }, async (request, reply) => {
         try{
             const tournamentId = Number(request.params.id);
-            const result = await startTournament(tournamentId);
+            const result = await startTournament(tournamentId, request.user.id);
             return reply.code(200).send(result);
         }
         catch(error){
-            return reply.code(400).send({ error: error.message });
+            return reply.code(error.statusCode || 400).send({ error: error.message });
         }
     });
 
@@ -119,11 +114,11 @@ async function tournamentRoutes(fastify, options){
             const { matchId, userScore, opponentScore } = request.body;
             const loggedInUserId = request.user.id; // Get the authenticated user ID
 
-            const result = await updateMatchResults(matchId, userScore, opponentScore, loggedInUserId);
+            const result = await updateMatchResults(tournamentId, matchId, userScore, opponentScore, loggedInUserId);
             return reply.code(200).send(result);
         }
         catch(error){
-            return reply.code(400).send({ error: error.message });
+            return reply.code(error.statusCode || 400).send({ error: error.message });
         }
     });
 }

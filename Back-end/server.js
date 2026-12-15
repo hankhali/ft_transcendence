@@ -7,24 +7,41 @@ const path = require('path');
 
 const fastify = require('fastify')({
     logger: true,
+    // Render, nginx and the Vite dev server all sit in front of this server,
+    // so the client address comes from X-Forwarded-For (used by rate limiting).
+    trustProxy: true,
     // The frontend calls some endpoints as /api/... (nginx strips that prefix
     // locally). Strip it here too, so the same paths work without nginx.
     rewriteUrl: (req) => (req.url === '/api' || req.url.startsWith('/api/')) ? (req.url.slice(4) || '/') : req.url
 });
 
-// Serve static files from uploads directory
+// Serve static files from uploads directory. Uploaded files are only ever
+// shown as images: nosniff and a locked-down CSP stop a file that pretends to
+// be an image from running as a page or script on this site.
 fastify.register(require('@fastify/static'), {
     root: path.join(__dirname, 'uploads'),
     prefix: '/uploads/',
+    setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+    }
 });
-// hanieh fixed: Enable CORS for all frontend requests (any origin)
+// The frontend is served from the same address as the API (nginx, Render, or
+// the Vite proxy), so cross-origin requests are only allowed from the site's
+// own public address.
+const allowedOrigins = [process.env.FRONTEND_URL, process.env.RENDER_EXTERNAL_URL].filter(Boolean);
 fastify.register(require('@fastify/cors'), {
-    origin: true, // Allows requests from any origin
+    origin: allowedOrigins.length ? allowedOrigins : false,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']
 });
 
-fastify.register(require('@fastify/multipart'));
+// Rate limits are set per route (login, register, uploads), not globally
+fastify.register(require('@fastify/rate-limit'), { global: false });
+
+fastify.register(require('@fastify/multipart'), {
+    limits: { fileSize: 2 * 1024 * 1024, files: 1 } // avatars: one file, up to 2 MB
+});
 // WebSocket support for online matches (must be registered before the routes)
 fastify.register(require('@fastify/websocket'), {
     options: { maxPayload: 4096 }
@@ -73,7 +90,8 @@ fastify.decorate('authenticate', async (request, reply) => {
         console.log('[💓 HEARTBEAT] Updated last_seen and set online status for user:', user.id);
     }
     catch(error){
-        return reply.code(401).send({error: 'Not authenticated: ' + error.message});
+        // Expired or invalid token: the frontend sends the user back to the login page
+        return reply.code(401).send({error: 'Not authenticated'});
     }
 });
 

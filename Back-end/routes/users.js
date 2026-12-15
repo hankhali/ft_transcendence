@@ -23,11 +23,31 @@ const { removeAvatar } = require('../controllers/users');
 const db = require('../queries/database');
 const fs = require('fs'); //filesystem
 const path = require('path'); //nodejs
-const pump = require('pump'); //pump
+const crypto = require('crypto');
+
+// How long a login stays valid. The frontend sends the user back to the
+// login page when a token has expired.
+const TOKEN_LIFETIME = '24h';
+// Sign-ups allowed per address per minute. The test suite raises it.
+const REGISTER_LIMIT = Number(process.env.REGISTER_RATE_LIMIT) || 5;
+
+// Work out an uploaded image's real type from its first bytes, instead of
+// trusting the file name or the Content-Type the browser sent.
+function detectImageType(buffer) {
+    if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
+    if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'jpg';
+    const head = buffer.subarray(0, 12).toString('latin1');
+    if (head.startsWith('GIF87a') || head.startsWith('GIF89a')) return 'gif';
+    if (head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP') return 'webp';
+    return null;
+}
+// Avatars saved by this server look like "<userId>-<uuid>.<ext>"
+const OWN_AVATAR = /^d+-[0-9a-f-]{36}.(png|jpg|gif|webp)$/;
 
 
 async function userRoutes(fastify, options){
-    fastify.post('/register', async (request, reply) => {
+    // At most 5 new accounts per minute from one address
+    fastify.post('/register', { config: { rateLimit: { max: REGISTER_LIMIT, timeWindow: '1 minute' } } }, async (request, reply) => {
         try{
             const { username, password, email} = request.body;
             if(!username || !password || !email){
@@ -59,7 +79,13 @@ async function userRoutes(fastify, options){
 
     
 //log in authentication
-fastify.post('/login', async (request, reply) => {
+// At most 10 attempts per minute for one username, whatever address they come from
+fastify.post('/login', { config: { rateLimit: {
+    hook: 'preHandler', // runs after the body is read, so the username is available
+    max: 10,
+    timeWindow: '1 minute',
+    keyGenerator: (request) => 'login:' + String((request.body && request.body.username) || '').toLowerCase()
+} } }, async (request, reply) => {
     try{
         // hanieh debug: log login request
         const { username, password } = request.body;
@@ -71,7 +97,7 @@ fastify.post('/login', async (request, reply) => {
         //if valid, sign a token
         const token = fastify.jwt.sign({
             id: userData.userId, username: userData.username}, {
-                // expiresIn: '2h'
+                expiresIn: TOKEN_LIFETIME
             });
         //return token
         reply.send({message: 'Login successful', token, userId: userData.userId, current_status: 'online'}); //...userData
@@ -319,31 +345,47 @@ fastify.get('/friends-status/:userId', { preHandler: [fastify.authenticate] }, a
 
     //let user upload files using multi-part
 
-    fastify.post('/uploads', { preHandler: [fastify.authenticate] }, async (request, reply) => {
+    fastify.post('/uploads', {
+        preHandler: [fastify.authenticate],
+        config: { rateLimit: { max: 20, timeWindow: '1 minute' } }
+    }, async (request, reply) => {
         try{
             const data = await request.file(); //single file
             if(!data){
                 return reply.status(400).send({error: 'No file uploaded'});
             }
-            // Accept only common image MIME types
-            const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp'];
-            if (!allowedTypes.includes(data.mimetype)) {
-                return reply.status(415).send({error: 'Unsupported file type. Allowed: PNG, JPEG, JPG, GIF, WEBP'});
+            // Read the whole file (multipart limits it to 2 MB) and check what it really is
+            const buffer = await data.toBuffer();
+            if (data.file.truncated) {
+                return reply.status(413).send({error: 'Image is too large (max 2 MB)'});
+            }
+            const ext = detectImageType(buffer);
+            if (!ext) {
+                return reply.status(415).send({error: 'Unsupported file type. Allowed: PNG, JPEG, GIF, WEBP'});
             }
             const uploadDir = path.join(__dirname, '..', 'uploads');
             if(!fs.existsSync(uploadDir)) {
                 fs.mkdirSync(uploadDir);
             }
-            const saveTo = path.join(uploadDir, data.filename);
-            await pump(data.file, fs.createWriteStream(saveTo));
-
-            // Save the filename in the user's avatar field in the database
+            // The server picks the name, so nobody can overwrite another
+            // user's picture or the shared default avatar.
             const userId = request.user.id;
-            db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(data.filename, userId);
+            const fileName = `${userId}-${crypto.randomUUID()}.${ext}`;
+            fs.writeFileSync(path.join(uploadDir, fileName), buffer);
 
-            reply.send({message: 'Uploaded!', file: data.filename});
+            const previous = db.prepare('SELECT avatar FROM users WHERE id = ?').get(userId);
+            db.prepare('UPDATE users SET avatar = ? WHERE id = ?').run(fileName, userId);
+            // Clean up this user's previous upload (never the shared images)
+            if (previous && previous.avatar && OWN_AVATAR.test(previous.avatar) && previous.avatar.startsWith(`${userId}-`)) {
+                fs.rm(path.join(uploadDir, previous.avatar), { force: true }, () => {});
+            }
+
+            reply.send({message: 'Uploaded!', file: fileName});
         }
         catch(error){
+            if (error && error.code === 'FST_REQ_FILE_TOO_LARGE') {
+                return reply.code(413).send({error: 'Image is too large (max 2 MB)'});
+            }
             return reply.code(400).send({error: error.message});
         }
     });

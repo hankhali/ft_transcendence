@@ -61,7 +61,7 @@ You need Docker with Docker Compose and `make`.
 
 `make stop` stops the containers. `make logs` shows the logs.
 
-The containers run with `NODE_ENV=production`, so two demo accounts are created on startup: `demo1` and `demo2`, both with the password `demo1234`.
+The containers set `SEED_DEMO=1`, so two demo accounts are created on startup: `demo1` and `demo2`, both with the password `demo1234`. Remove that line from `Docker-compose.yml` if you don't want accounts with a known password.
 
 ### Without Docker (development)
 
@@ -105,7 +105,7 @@ How to play:
 2. On the 1v1 card, click Play online. You join a queue and see a waiting screen. Click Cancel to leave the queue.
 3. When a second player clicks Play online, you are matched. Both of you see each other's name and avatar, and the match starts after a three-second countdown.
 4. Move your paddle with W/S or the arrow keys. First to 5 points wins.
-5. The result screen shows the final score. The match is saved to both players' match history and stats, like a local 1v1.
+5. The result screen shows the final score. The match is saved to both players' match history and stats. (A local 1v1 counts only for the logged-in player who started it, since the second player never logged in.)
 
 How it works:
 

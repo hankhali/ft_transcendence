@@ -262,6 +262,8 @@ export interface Translations {
       passwordRules: string;
       usernameTooLong: string;
       genericError: string;
+      googleEmailInUse: string;
+      googleFailed: string;
     };
   };
 
@@ -558,7 +560,9 @@ export const translations: Record<string, Translations> = {
         invalidCredentials: "Wrong username or password.",
         passwordRules: "Use at least 8 characters with upper and lower case letters, a number and one of @$!%*?&",
         usernameTooLong: "Usernames can be at most 15 characters.",
-        genericError: "Something went wrong. Please try again."
+        genericError: "Something went wrong. Please try again.",
+        googleEmailInUse: "This email already has an account. Log in with your username and password.",
+        googleFailed: "Google sign-in didn't work. Please try again."
       }
     },
     common: {
@@ -849,7 +853,9 @@ export const translations: Record<string, Translations> = {
         invalidCredentials: "Nom d'utilisateur ou mot de passe incorrect.",
         passwordRules: "Au moins 8 caractères, avec majuscules, minuscules, un chiffre et un de @$!%*?&",
         usernameTooLong: "Le nom d'utilisateur ne peut pas dépasser 15 caractères.",
-        genericError: "Une erreur est survenue. Veuillez réessayer."
+        genericError: "Une erreur est survenue. Veuillez réessayer.",
+        googleEmailInUse: "Cet e-mail a déjà un compte. Connectez-vous avec votre nom d'utilisateur et votre mot de passe.",
+        googleFailed: "La connexion avec Google n'a pas fonctionné. Veuillez réessayer."
       }
     },
     common: {
@@ -1140,7 +1146,9 @@ export const translations: Record<string, Translations> = {
         invalidCredentials: "Usuario o contraseña incorrectos.",
         passwordRules: "Al menos 8 caracteres, con mayúsculas, minúsculas, un número y uno de @$!%*?&",
         usernameTooLong: "El nombre de usuario puede tener como máximo 15 caracteres.",
-        genericError: "Algo salió mal. Inténtalo de nuevo."
+        genericError: "Algo salió mal. Inténtalo de nuevo.",
+        googleEmailInUse: "Este correo ya tiene una cuenta. Inicia sesión con tu usuario y contraseña.",
+        googleFailed: "El inicio de sesión con Google no funcionó. Inténtalo de nuevo."
       }
     },
     common: {

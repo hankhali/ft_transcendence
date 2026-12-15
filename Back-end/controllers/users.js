@@ -40,7 +40,7 @@ async function createUser(username, password, email){
 
     // hanieh debug: log registration attempt
     console.log('[hanieh debug] createUser called with:', { username, email });
-    const hashedPassword = bcrypt.hashSync(password, 10);
+    const hashedPassword = await bcrypt.hash(password, 10);
     const stmt = db.prepare(`
         INSERT INTO users (username, password, avatar, email, alias)
         VALUES (?, ?, 'default.jpg', ?, ?)
@@ -89,18 +89,17 @@ async function userLogIn(username, password){
     }
 
     //search for user in database
-    const stmt = db.prepare(`SELECT id, username, password FROM users WHERE username = ?`);
-    const user = stmt.get(username); //for a single row
-    console.log('[hanieh debug] userLogIn fetched user:', user ? { id: user.id, username: user.username } : null);
-    if(!user){
+    if(typeof username !== 'string' || typeof password !== 'string'){
         throw new Error('Invalid username or password');
     }
+    const stmt = db.prepare(`SELECT id, username, password FROM users WHERE username = ?`);
+    const user = stmt.get(username); //for a single row
 
-    //compare hashed password with the entered password
-    const isMatched = bcrypt.compareSync(password, user.password);
-    console.log('[hanieh debug] bcrypt.compare result:', isMatched);
+    // Same answer for an unknown user, a wrong password, or a Google-only
+    // account with no password, so the reply doesn't reveal which usernames exist.
+    const isMatched = Boolean(user && user.password) && await bcrypt.compare(password, user.password);
     if(!isMatched){
-        throw new Error('invalid username or password');
+        throw new Error('Invalid username or password');
     }
     //return user info
     return {userId: user.id, username: user.username};
@@ -264,11 +263,14 @@ async function updateUserProfile(userId, updates){
         if(!oldPassword){
             throw new Error('old password is required');
         }
-    const validPassword = bcrypt.compareSync(oldPassword, user.password);
+        if(!user.password){
+            throw new Error('This account signs in with Google and has no password to change');
+        }
+        const validPassword = await bcrypt.compare(oldPassword, user.password);
         if(!validPassword){
             throw new Error('old password is incorrect!');
         }
-    const hashedPassword = bcrypt.hashSync(updates.password, 10);
+        const hashedPassword = await bcrypt.hash(updates.password, 10);
         db.prepare('UPDATE users SET password = ? WHERE id = ?').run(hashedPassword, userId);
     }
 

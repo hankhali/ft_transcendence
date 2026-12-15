@@ -1,4 +1,5 @@
 import { apiService } from "../services/api";
+import { escapeHtml } from "../utils/escapeHtml";
 
 export function createFriendsSection(): HTMLElement {
   const container = document.createElement("div");
@@ -48,7 +49,7 @@ export function createFriendsSection(): HTMLElement {
           const userCard = document.createElement("div");
           userCard.className = "search-user-card";
           userCard.innerHTML = `
-            <span class='search-username'>${user.username}</span>
+            <span class='search-username'>${escapeHtml(user.username)}</span>
             <button class='primary-button'>Send Friend Request</button>
           `;
           userCard.querySelector(".primary-button")!// @ts-ignore
@@ -187,11 +188,11 @@ export function createFriendsSection(): HTMLElement {
           const htmlContent = `
             <div class="friend-info">
               <div class="friend-avatar">
-                <img src="/uploads/${friend.avatar || 'default.jpg'}" alt="${friend.username}" class="friend-avatar-img" />
+                <img src="/uploads/${escapeHtml(friend.avatar || 'default.jpg')}" alt="${escapeHtml(friend.username)}" class="friend-avatar-img" />
                 <div class="status-indicator ${statusClass}"></div>
               </div>
               <div class="friend-details">
-                <span class="friend-username">${friend.username}</span>
+                <span class="friend-username">${escapeHtml(friend.username)}</span>
                 <div class="friend-status-container">
                   <span class="friend-status ${statusClass}">${statusText}</span>
                   ${lastSeenText ? `<span class="last-seen">${lastSeenText}</span>` : ''}
@@ -247,7 +248,7 @@ export function createFriendsSection(): HTMLElement {
           const reqCard = document.createElement("div");
           reqCard.className = "pending-card";
           reqCard.innerHTML = `
-            <span>From: ${req.sender_username} </span>
+            <span>From: ${escapeHtml(req.sender_username)} </span>
             <button class="accept-btn">Accept</button>
             <button class="reject-btn">Reject</button>
           `;
@@ -269,7 +270,7 @@ export function createFriendsSection(): HTMLElement {
         sent.forEach((req: any) => {
           const sentCard = document.createElement("div");
           sentCard.className = "sent-card";
-          sentCard.innerHTML = `<span>To: ${req.receiver_username} </span> <span class='sent-status'>Pending</span>`;
+          sentCard.innerHTML = `<span>To: ${escapeHtml(req.receiver_username)} </span> <span class='sent-status'>Pending</span>`;
           sentList.appendChild(sentCard);
         });
       } else {

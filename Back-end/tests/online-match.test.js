@@ -102,10 +102,10 @@ class Client {
         });
     }
 
-    static async connect(token, { viaQuery = false } = {}) {
-        const client = new Client(wsUrl(viaQuery ? `?token=${encodeURIComponent(token)}` : ''));
+    static async connect(token) {
+        const client = new Client(wsUrl());
         await client.opened;
-        if (!viaQuery) client.send({ type: 'auth', token });
+        client.send({ type: 'auth', token });
         await client.waitFor('ready');
         return client;
     }
@@ -178,7 +178,7 @@ before(async () => {
     dbFile = path.join(os.tmpdir(), `online-test-${process.pid}-${Date.now()}.db`);
     server = spawn(process.execPath, ['server.js'], {
         cwd: BACKEND_DIR,
-        env: { ...process.env, PORT: String(port), JWT_SECRET: 'test-secret', DATABASE_PATH: dbFile, NODE_ENV: 'test' },
+        env: { ...process.env, PORT: String(port), JWT_SECRET: 'test-secret', DATABASE_PATH: dbFile, NODE_ENV: 'test', REGISTER_RATE_LIMIT: '100' },
         stdio: process.env.DEBUG ? 'inherit' : 'ignore'
     });
     baseUrl = `http://localhost:${port}`;
@@ -207,12 +207,7 @@ test('health check answers on /api/health (and /health on the backend itself)', 
     }
 });
 
-test('a bad token is rejected (query string and first message)', async () => {
-    const viaQuery = new Client(wsUrl('?token=not-a-real-token'));
-    const errA = await viaQuery.waitFor('error');
-    assert.equal(errA.code, 'unauthorized');
-    assert.equal((await viaQuery.closedPromise).code, 4401);
-
+test('a bad token is rejected', async () => {
     const viaMessage = new Client(wsUrl());
     await viaMessage.opened;
     viaMessage.send({ type: 'auth', token: 'also.not.valid' });
@@ -227,11 +222,15 @@ test('a bad token is rejected (query string and first message)', async () => {
     assert.equal((await noAuth.closedPromise).code, 4401);
 });
 
-test('a valid token in the query string is accepted', async () => {
+test('a token in the query string is ignored', async () => {
+    // Tokens in URLs end up in logs, so only the first message may carry one.
     const user = await createUser();
-    const client = await Client.connect(user.token, { viaQuery: true });
-    assert.equal(client.messages[0].type, 'ready');
-    await client.close();
+    const client = new Client(wsUrl(`?token=${encodeURIComponent(user.token)}`));
+    await client.opened;
+    client.send({ type: 'queue' });
+    assert.equal((await client.waitFor('error')).code, 'unauthorized');
+    assert.equal((await client.closedPromise).code, 4401);
+    assert.ok(!client.messages.some((m) => m.type === 'ready'));
 });
 
 test('a player can leave the queue before being matched', async () => {

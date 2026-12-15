@@ -7,6 +7,7 @@ services:
       - "5001"
     environment:
       - NODE_ENV=production
+      - SEED_DEMO=1
       - PORT=5001
       - JWT_SECRET=${JWT_SECRET}
       - SESSION_SECRET=${SESSION_SECRET}

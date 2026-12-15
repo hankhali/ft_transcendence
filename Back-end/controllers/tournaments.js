@@ -12,6 +12,17 @@ a tournament is not just one game → it’s a set of games between multiple pla
 #make sure same nickname cant exist per tournament (handle inside the code) > done
 */
 const db = require('../queries/database');
+const { httpError, assertMatchScore } = require('./validation');
+
+// Tournaments are played on one computer and run by the account that created
+// them, so only that account may add players, start it or enter results.
+function getOwnTournament(tournamentId, userId) {
+    const tournament = db.prepare('SELECT * FROM tournaments WHERE id = ?').get(Number(tournamentId));
+    if (!tournament || tournament.created_by !== userId) {
+        throw httpError(404, 'Tournament not found');
+    }
+    return tournament;
+}
 
 
 /*Changes Made: 
@@ -69,12 +80,16 @@ async function createTournament(name, created_by, creator_alias, min_players, ma
 
 
 //only guest players will join now, with only an alias
-async function joinTournament(tournamentId, tournamentAlias){
-    //check if tournament exists
-    const tournament = db.prepare('SELECT * FROM tournaments WHERE id = ?').get(tournamentId);
-    if(!tournament){
-        throw new Error('Tournament not found');
+async function joinTournament(tournamentId, tournamentAlias, userId){
+    const tournament = getOwnTournament(tournamentId, userId);
+    if(tournament.status !== 'pending'){
+        throw httpError(409, 'Players can only be added before the tournament starts');
     }
+    if(typeof tournamentAlias !== 'string' || tournamentAlias.trim().length === 0 || tournamentAlias.trim().length > 20){
+        throw httpError(400, 'Nickname must be between 1 and 20 characters');
+    }
+    tournamentAlias = tournamentAlias.trim();
+    tournamentId = tournament.id;
     const count = db.prepare('SELECT COUNT(*) as total FROM tournament_players WHERE tournament_id = ?').get(tournamentId).total;
     if(count >= tournament.max_players){
         throw new Error('This tournament is full');
@@ -241,10 +256,10 @@ async function createMatch(tournamentId){
     return allMatches;
 }
 
-async function startTournament(tournamentId){
-    const tournament = db.prepare('SELECT * FROM tournaments WHERE id = ?').get(tournamentId);
-    if(!tournament){
-        throw new Error('Tournament not found');
+async function startTournament(tournamentId, userId){
+    const tournament = getOwnTournament(tournamentId, userId);
+    if(tournament.status !== 'pending'){
+        throw httpError(409, 'This tournament has already started');
     }
     db.prepare(`UPDATE tournaments SET status = 'started' WHERE id = ?`).run(tournamentId);
   
@@ -254,14 +269,17 @@ async function startTournament(tournamentId){
     return{ message: `Tournament ${tournament.name} has started!`, matches};
 }
 
-async function updateMatchResults(matchId, userScore, opponentScore, loggedInUserId = null){
-    const match = db.prepare('SELECT * FROM game_history WHERE id = ?').get(matchId);
+async function updateMatchResults(tournamentId, matchId, userScore, opponentScore, loggedInUserId){
+    const tournament = getOwnTournament(tournamentId, loggedInUserId);
+    const match = db.prepare('SELECT * FROM game_history WHERE id = ? AND tournament_id = ?').get(Number(matchId), tournament.id);
     if(!match){
-        throw new Error('Match not found');
+        throw httpError(404, 'Match not found');
     }
-    
-    // Get tournament information to find the creator
-    const tournament = db.prepare('SELECT * FROM tournaments WHERE id = ?').get(match.tournament_id);
+    // A result can only be entered once
+    if(match.result !== 'pending'){
+        throw httpError(409, 'This match already has a result');
+    }
+    assertMatchScore(userScore, opponentScore);
     
     //check results of players and decide winner/loser/draw
     const [alias1, alias2] = match.opponent_name.split(" vs ");
@@ -327,7 +345,7 @@ async function updateMatchResults(matchId, userScore, opponentScore, loggedInUse
         throw new Error('Could not update match results');
     }
     
-    const tournamentId = match.tournament_id;
+    tournamentId = match.tournament_id; // the stored number, not the URL string
     //check what round are we in to either advance players or announce champion
     if(match.round === 'semifinal' && winnerAlias){
         db.prepare(`

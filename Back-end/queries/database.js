@@ -164,7 +164,8 @@ function seedDemoUsers() {
     }
   }
 }
-if (process.env.NODE_ENV === 'production') {
+// Accounts with a known password are only created when asked for explicitly.
+if (process.env.SEED_DEMO === '1') {
   seedDemoUsers();
 }
 

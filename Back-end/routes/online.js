@@ -74,9 +74,6 @@ async function onlineRoutes(fastify) {
             clearInterval(heartbeat);
             if (user) matchmaker.handleClose(socket, user);
         });
-
-        const queryToken = request.query && request.query.token;
-        if (typeof queryToken === 'string' && queryToken) authenticate(queryToken);
     });
 }
 

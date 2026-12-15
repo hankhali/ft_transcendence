@@ -1,5 +1,6 @@
 // @ts-ignore
 import { PongGame, create1v1Game, createAIGame, Player } from './pongGame.js';
+import { escapeHtml } from './utils/escapeHtml';
 import { showGameCustomizationModal } from './components/GameCustomizationModal.js';
 import type { GameCustomizationSettings } from './components/GameCustomization.js';
 /// <reference path="./services/api.d.ts" />
@@ -40,8 +41,8 @@ export class GamePage {
     const controlsInfo = document.querySelector('.controls-info');
     if (controlsInfo) {
       controlsInfo.innerHTML = `
-        <strong>${player1Name}:</strong> W/S<br>
-        ${this.gameMode === '1v1' || this.gameMode === 'tournament' ? `<strong>${player2Name}:</strong> Arrow Keys` : '<strong>AI:</strong> Automated'}
+        <strong>${escapeHtml(player1Name)}:</strong> W/S<br>
+        ${this.gameMode === '1v1' || this.gameMode === 'tournament' ? `<strong>${escapeHtml(player2Name)}:</strong> Arrow Keys` : '<strong>AI:</strong> Automated'}
       `;
     }
     

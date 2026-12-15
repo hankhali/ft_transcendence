@@ -4,6 +4,7 @@
 // the ball and paddles move smoothly at the screen's frame rate.
 
 import { languageManager } from './translations';
+import { escapeHtml } from './utils/escapeHtml';
 import './styles/online-game.css';
 
 type Side = 'left' | 'right';
@@ -57,10 +58,6 @@ function avatarUrl(avatar?: string): string {
   if (!avatar) return '/uploads/default.jpg';
   if (/^https?:\/\//.test(avatar) || avatar.startsWith('/')) return avatar;
   return `/uploads/${avatar}`;
-}
-
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 }
 
 function lerp(a: number, b: number, t: number): number {

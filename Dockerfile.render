@@ -1,0 +1,33 @@
+# Single service for Render (or any host that runs one container).
+# Builds the frontend, then runs the backend, which serves:
+#   - the built frontend (and index.html for app routes)
+#   - the REST API under /api (and the original root paths)
+#   - the game WebSocket under /ws
+# The local setup (Docker-compose.yml + nginx) does not use this file.
+
+# ---- Build the frontend
+FROM node:22-alpine AS frontend
+WORKDIR /app/Front-end
+COPY Front-end/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY Front-end/ ./
+RUN npm run build
+
+# ---- Run the backend
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+# .npmrc skips install scripts: better-sqlite3 ships prebuilt binaries.
+COPY Back-end/package*.json Back-end/.npmrc ./
+RUN npm ci --omit=dev --no-audit --no-fund
+COPY Back-end/ ./
+COPY --from=frontend /app/Front-end/dist ./public
+ENV FRONTEND_DIST=/app/public
+
+# Render sets PORT (10000 by default); the server listens on 0.0.0.0:$PORT.
+ENV PORT=10000
+EXPOSE 10000
+
+RUN chown -R node:node /app
+USER node
+CMD ["node", "server.js"]

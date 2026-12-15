@@ -1,0 +1,26 @@
+# Render Blueprint: one free web service that serves the whole app
+# (frontend, REST API and the game WebSocket) on one URL.
+# Render provides HTTPS. The free plan sleeps when idle and does not keep
+# files, so the SQLite database resets when the service restarts.
+services:
+  - type: web
+    name: ft-transcendence
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SESSION_SECRET
+        generateValue: true
+      # The public URL of this service. If Render gives the service a
+      # different address, change this value in the dashboard.
+      - key: FRONTEND_URL
+        value: https://ft-transcendence.onrender.com
+      # Google sign-in is optional. To turn it on, add GOOGLE_CLIENT_ID and
+      # GOOGLE_CLIENT_SECRET in the dashboard. Without them the Google button
+      # is hidden.

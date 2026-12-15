@@ -1,5 +1,7 @@
 const Database = require('better-sqlite3');
-const db = new Database('database.db');
+const bcrypt = require('bcryptjs');
+// DATABASE_PATH lets tests use a throwaway database file.
+const db = new Database(process.env.DATABASE_PATH || 'database.db');
 
 
 async function createTables() {
@@ -148,6 +150,23 @@ function runMigrations() {
   
 // Create tables immediately
 createTables();
+
+// Demo accounts for the public deployment. The free host wipes the database
+// on every restart, so they are recreated at startup when missing.
+const DEMO_PASSWORD = 'demo1234';
+function seedDemoUsers() {
+  const insert = db.prepare(`INSERT INTO users (username, password, email, alias, avatar) VALUES (?, ?, ?, ?, 'default.jpg')`);
+  for (const name of ['demo1', 'demo2']) {
+    const exists = db.prepare('SELECT 1 FROM users WHERE username = ?').get(name);
+    if (!exists) {
+      insert.run(name, bcrypt.hashSync(DEMO_PASSWORD, 10), `${name}@example.com`, name);
+      console.log(`✅ Created demo account: ${name}`);
+    }
+  }
+}
+if (process.env.NODE_ENV === 'production') {
+  seedDemoUsers();
+}
 
 // Export db so other files can use it
 module.exports = db;

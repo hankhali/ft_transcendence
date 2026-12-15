@@ -1306,6 +1306,19 @@ function renderAuthPage(isLogin = true): HTMLElement {
   form.appendChild(divider);
   form.appendChild(googleSignInButton);
   form.appendChild(backButton);
+
+  // Google sign-in is optional on the server: hide it when it isn't set up.
+  divider.style.display = 'none';
+  googleSignInButton.style.display = 'none';
+  fetch('/auth/config')
+    .then(res => (res.ok ? res.json() : { googleEnabled: false }))
+    .then((config: { googleEnabled?: boolean }) => {
+      if (config.googleEnabled) {
+        divider.style.display = '';
+        googleSignInButton.style.display = '';
+      }
+    })
+    .catch(() => { /* keep it hidden */ });
   
   formContainer.appendChild(title);
   formContainer.appendChild(form);

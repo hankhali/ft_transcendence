@@ -292,11 +292,11 @@
     text-align: center !important;
   }
   .game-mode-card.onevsone {
-    margin-left: 1rem !important;
-    margin-right: 0.5rem !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
     max-width: 400px;
     width: 95%;
-    align-self: flex-start !important;
+    align-self: center !important;
   }
   .bracket-container {
     gap: 40px;
@@ -313,18 +313,19 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 100vw;
+    width: 100%;
+    box-sizing: border-box;
     padding: 0 0.5rem;
     overflow-x: visible;
   }
   .game-mode-card.onevsone,
   .game-mode-card.ai,
   .game-mode-card.tournament {
-    margin-left: 1rem !important;
-    margin-right: 0.5rem !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
     max-width: 400px;
     width: 95%;
-    align-self: flex-start !important;
+    align-self: center !important;
     padding: 3rem 2.5rem !important;
     border-radius: 25px !important;
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.1) !important;
@@ -652,7 +653,7 @@ body.tournament-modal-open::before {
   z-index: 1000;
   left: 0;
   top: 0;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
   overflow: auto;
   background: rgba(0,0,0,0.7);
@@ -1475,7 +1476,7 @@ body.high-contrast .font-size-btn {
     position: fixed;
     top: 0;
     left: 0;
-    width: 100vw;
+    width: 100%; /* 100vw grew with any overflow on phones and kept the page wide */
     height: 100vh;
     perspective: 1000px;
     background: #080820; /* Exact match with --background-color variable */
@@ -3268,6 +3269,14 @@ button:disabled {
   cursor: pointer;
 }
 
+/* The 404 page uses the same class, but its button belongs in the middle */
+#not-found .back-button {
+  position: static;
+  display: flex;
+  width: fit-content;
+  margin: 2rem auto 0;
+}
+
 .back-button:hover {
   background: linear-gradient(135deg, rgba(0, 230, 255, 0.2), rgba(255, 0, 255, 0.2));
   border-color: rgba(0, 230, 255, 0.5);
@@ -3874,7 +3883,9 @@ footer p {
   .navbar-links-container {
     position: fixed; /* Position the menu off-screen */
     top: 0;
-    right: -100%; /* Start off-screen */
+    right: 0;
+    clip-path: inset(0 0 0 100%); /* Hidden until opened; stays inside the screen so the page can't scroll sideways */
+    visibility: hidden;
     width: 70%; /* Width of the mobile menu */
     max-width: 300px; /* Limit max width */
     height: 100vh; /* Full height */
@@ -3884,14 +3895,15 @@ footer p {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    transition: right var(--transition-normal) ease-in-out;
+    transition: clip-path var(--transition-normal) ease-in-out, visibility var(--transition-normal);
     box-shadow: -5px 0 15px rgba(0, 230, 255, 0.3);
     padding-top: 60px; /* Space for fixed navbar */
     z-index: 999; /* Below the toggle button */
   }
 
   .navbar-links-container.active {
-    right: 0; /* Slide in from the right */
+    clip-path: inset(0); /* Slide in from the right */
+    visibility: visible;
   }
 
   .navbar-links {
@@ -4104,14 +4116,23 @@ footer p {
   /* Game mode cards - smaller on phones */
   .game-mode-card {
     padding: 1rem !important;
-    margin: 1rem 0.5rem !important;
+    margin: 1rem auto !important;
     max-width: calc(100vw - 1rem) !important;
     width: calc(100% - 1rem) !important;
-    min-width: 280px !important;
+    min-width: 0 !important; /* a 280px minimum overflowed 320px-wide phones */
     box-sizing: border-box;
     overflow: hidden;
     word-wrap: break-word;
     hyphens: auto;
+  }
+
+  /* Card buttons had a 200px minimum plus wide padding, too wide for small phones */
+  .game-mode-card .premium-game-btn {
+    min-width: 0 !important;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 1.1rem 1rem !important;
+    letter-spacing: 1px;
   }
   
   .game-mode-card h3 {
@@ -6579,8 +6600,8 @@ footer p {
   flex-direction: column !important;
   align-items: center !important;
   width: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
+  box-sizing: border-box;
+  margin: 0 auto !important;
   padding: 0 0.5rem !important;
   overflow-x: visible !important;
 }
@@ -6590,16 +6611,16 @@ footer p {
     display: flex;
     flex-direction: column;
     align-items: center;
-    width: 100vw;
+    width: 100%;
     padding: 0 0.5rem;
     overflow-x: visible;
   }
   .game-mode-card {
-    margin-left: 1rem !important;
-    margin-right: 0.5rem !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
     max-width: 400px;
     width: 95%;
-    align-self: flex-start !important;
+    align-self: center !important;
   }
 }
 
@@ -6640,8 +6661,9 @@ footer p {
   overflow-y: auto;
   word-break: break-word;
   white-space: normal;
-  margin-left: 2rem;
-  align-self: flex-start;
+  margin-left: auto;
+  margin-right: auto;
+  align-self: center;
   overflow-y: auto;
   min-height: 400px;
   word-break: break-word;
@@ -6663,8 +6685,9 @@ footer p {
   overflow-y: auto;
   word-break: break-word;
   white-space: normal;
-  margin-left: 2rem;
-  align-self: flex-start;
+  margin-left: auto;
+  margin-right: auto;
+  align-self: center;
   overflow-y: auto;
   min-height: 400px;
   word-break: break-word;

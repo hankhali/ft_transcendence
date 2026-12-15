@@ -31,6 +31,7 @@ export interface Translations {
     tagline: string;
     description: string;
     registerNow: string;
+    playNow: string;
     meetTheTeam: string;
   };
 
@@ -318,6 +319,7 @@ export const translations: Record<string, Translations> = {
       tagline: "THE ULTIMATE RETRO-FUTURISTIC ARCADE EXPERIENCE.",
       description: "Challenge your friends in a fast-paced game of skill and reflexes.",
       registerNow: "REGISTER NOW",
+      playNow: "PLAY NOW",
       meetTheTeam: "MEET THE TEAM"
     },
   games: {
@@ -591,6 +593,7 @@ export const translations: Record<string, Translations> = {
       tagline: "L'EXPÉRIENCE ARCADE RÉTRO-FUTURISTE ULTIME.",
       description: "Défiez vos amis dans un jeu rapide d'adresse et de réflexes.",
       registerNow: "S'INSCRIRE MAINTENANT",
+      playNow: "JOUER MAINTENANT",
       meetTheTeam: "RENCONTRER L'ÉQUIPE"
     },
     games: {
@@ -865,6 +868,7 @@ export const translations: Record<string, Translations> = {
       tagline: "LA EXPERIENCIA ARCADE RETRO-FUTURISTA DEFINITIVA.",
       description: "Desafía a tus amigos en un juego rápido de habilidad y reflejos.",
       registerNow: "REGISTRARSE AHORA",
+      playNow: "JUGAR AHORA",
       meetTheTeam: "CONOCER AL EQUIPO"
     },
     games: {

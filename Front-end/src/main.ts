@@ -68,7 +68,7 @@ export function navigateTo(path: string) {
     const app = document.getElementById("app");
     if (app) {
       setupRoutes(app); // Render new page based on route
-      document.title = getPageTitle(path); // Update document title
+      document.title = getPageTitle(window.location.pathname); // The router may have redirected
       const liveRegion = document.getElementById("screen-reader-live-region");
       if (liveRegion) {
         liveRegion.textContent = ""; // Clear first to ensure re-announcement
@@ -681,11 +681,17 @@ function renderHomePage(): HTMLElement {
   heroDescription.textContent = t.home.description;
   const heroCta = document.createElement("div");
   heroCta.className = "hero-cta";
-  const registerCtaBtn = document.createElement("button");
-  registerCtaBtn.className = "primary-button register-cta-button";
-  registerCtaBtn.innerHTML = `<i class="fas fa-user-plus"></i> ${t.home.registerNow}`;
-  registerCtaBtn.addEventListener("click", () => navigateTo("/register"));
-  heroCta.appendChild(registerCtaBtn);
+  // Guests are invited to register; logged-in players go straight to the games.
+  const heroCtaBtn = document.createElement("button");
+  heroCtaBtn.className = "primary-button register-cta-button";
+  if (isLoggedIn) {
+    heroCtaBtn.innerHTML = `<i class="fas fa-gamepad"></i> ${t.home.playNow}`;
+    heroCtaBtn.addEventListener("click", () => navigateTo("/tournament"));
+  } else {
+    heroCtaBtn.innerHTML = `<i class="fas fa-user-plus"></i> ${t.home.registerNow}`;
+    heroCtaBtn.addEventListener("click", () => navigateTo("/register"));
+  }
+  heroCta.appendChild(heroCtaBtn);
   heroSection.appendChild(paddleImage);
   heroSection.appendChild(heroTitle);
   heroSection.appendChild(heroSubtitle);
@@ -2703,9 +2709,17 @@ function showTournamentBracket(tournament: any) {
   showMessage(`🏆 ${champion} is the Tournament Champion! 🏆`, "success");
 };
 
+// Pages that only make sense when nobody is logged in
+const GUEST_ONLY_PATHS = ["/login", "/register", "/ACCOUNT"];
+
 // Router setup function
 function setupRoutes(app: HTMLElement): void {
-  const path = window.location.pathname;
+  let path = window.location.pathname;
+  // Login and register pages are for guests only: send logged-in players home.
+  if (isLoggedIn && GUEST_ONLY_PATHS.includes(path)) {
+    history.replaceState(null, "", "/");
+    path = "/";
+  }
   app.innerHTML = ""; // This clears everything inside #app
   // Create a live region for screen reader announcements.
   let liveRegion = document.getElementById("screen-reader-live-region");

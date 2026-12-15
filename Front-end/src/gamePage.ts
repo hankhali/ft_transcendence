@@ -117,7 +117,7 @@ export class GamePage {
         } else if (tournamentSpeed === 'medium') {
           // Semi-final match: medium speed
           tournamentGameConfig = {
-            ballSpeed: 5,
+            ballSpeed: 6,
             paddleSpeed: 7
           };
           console.log('[DEBUG] Semi-final match: Using medium speed settings');
@@ -314,7 +314,7 @@ export class GamePage {
       } else if (tournamentSpeed === 'medium') {
         // Semi-final match: medium speed
         gameConfig = {
-          ballSpeed: 5,
+          ballSpeed: 6,
           paddleSpeed: 7
         };
         console.log('[DEBUG] Semi-final match: Using medium speed settings');
@@ -414,6 +414,11 @@ export class GamePage {
     this.game = createAIGame(this.gameCanvas, difficulty, aiSafeConfig);
     this.game.matchId = Date.now();
     if (this.game) this.game.tournamentId = 1;
+    // Show the player's own name and the AI level instead of "Player 1"
+    const currentUser = (window as any).currentUser;
+    const playerName = currentUser?.alias || currentUser?.username || 'Player 1';
+    const level = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+    this.setPlayerNames(playerName, `AI (${level})`);
     this.setupGameCallbacks();
     // ...existing code...
   }

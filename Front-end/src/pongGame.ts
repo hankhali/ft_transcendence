@@ -182,6 +182,9 @@ export class PongGame {
   // @ts-ignore
   private aiPredictionHistory: BallPrediction[] = [];
   private aiDifficulty: 'easy' | 'medium' | 'hard' = 'medium';
+  // Pixels drawn per game unit: the game works in canvasWidth x canvasHeight units,
+  // the canvas is drawn at its on-screen size times the screen's pixel density so it stays sharp
+  private renderScale = 1;
 
   constructor(canvas: HTMLCanvasElement, config?: Partial<GameConfig>) {
     this.canvas = canvas;
@@ -207,9 +210,6 @@ export class PongGame {
     };
     
     // Debug: Log final config after merge
-    console.log('🎮 PongGame Constructor - Final config after merge:');
-    console.log('   - ballSpeed:', this.config.ballSpeed);
-    console.log('   - paddleSpeed:', this.config.paddleSpeed);
 
     // Set canvas size
     this.canvas.width = this.config.canvasWidth;
@@ -251,7 +251,6 @@ export class PongGame {
       elapsedTime: 0
     };
 
-    console.log('Game state initialized:', this.gameState);
 
     this.setupEventListeners();
     this.render();
@@ -268,10 +267,6 @@ export class PongGame {
 
   // Public Methods
   public startGame(): void {
-    console.log('Starting game...');
-    console.log('Game state before start:', this.gameState);
-    console.log('Player1:', this.player1);
-    console.log('Player2:', this.player2);
     
     this.gameState.isPlaying = true;
     this.gameState.isPaused = false;
@@ -281,7 +276,6 @@ export class PongGame {
     this.animationId = null;
     this.gameLoop();
     
-    console.log('Game started successfully');
   }
 
   public pauseGame(): void {
@@ -320,9 +314,7 @@ export class PongGame {
   }
 
   public setPlayer2AI(isAI: boolean): void {
-    console.log('Setting Player2 AI to:', isAI);
     this.player2.isAI = isAI;
-    console.log('Player2 isAI after setting:', this.player2.isAI);
   }
 
   public setPlayerNames(player1Name: string, player2Name: string): void {
@@ -341,7 +333,6 @@ export class PongGame {
   }
 
   public updateConfig(newConfig: Partial<GameConfig>): void {
-    console.log('🔧 Updating game config:', newConfig);
     
     // Store previous config for comparison
     const previousConfig = { ...this.config };
@@ -351,7 +342,6 @@ export class PongGame {
     
     // Apply visual changes immediately
     if (newConfig.theme && newConfig.theme !== previousConfig.theme) {
-      console.log('🎨 Theme changed from', previousConfig.theme, 'to:', newConfig.theme);
       // The theme will be applied in the next render cycle automatically
     }
     
@@ -361,55 +351,36 @@ export class PongGame {
         // Clear existing power-ups when disabled
         this.collectedPowerUps = [];
         this.floatingPowerUps = [];
-        console.log('🔌 Power-ups disabled, clearing existing power-ups');
-      } else {
-        console.log('⚡ Power-ups enabled');
       }
-    }
-    
-    // Handle power-up frequency changes
-    if (newConfig.powerUpFrequency && this.config.powerUpsEnabled) {
-      const frequencyMultipliers = { low: 2.0, medium: 1.0, high: 0.5 };
-      const multiplier = frequencyMultipliers[newConfig.powerUpFrequency] || 1.0;
-      // This would affect spawn timing in a full implementation
-      console.log('🎯 Power-up frequency set to:', newConfig.powerUpFrequency, 'multiplier:', multiplier);
     }
     
     // Handle paddle size changes
     if (newConfig.paddleHeight) {
       this.config.paddleHeight = newConfig.paddleHeight;
-      console.log('🏓 Paddle height updated to:', newConfig.paddleHeight);
     }
     
     // Handle audio settings
     if (newConfig.soundEffects !== undefined) {
-      console.log('🔊 Sound effects:', newConfig.soundEffects ? 'enabled' : 'disabled');
     }
     
     if (newConfig.volume !== undefined) {
-      console.log('🔉 Volume set to:', newConfig.volume + '%');
     }
     
     // Handle visual effects
     if (newConfig.ballTrail !== undefined) {
-      console.log('🌟 Ball trail:', newConfig.ballTrail ? 'enabled' : 'disabled');
     }
     
     if (newConfig.particleEffects !== undefined) {
-      console.log('✨ Particle effects:', newConfig.particleEffects ? 'enabled' : 'disabled');
     }
     
     if (newConfig.screenShake !== undefined) {
-      console.log('📳 Screen shake:', newConfig.screenShake ? 'enabled' : 'disabled');
     }
     
     // Handle map variant changes
     if (newConfig.mapVariant && newConfig.mapVariant !== previousConfig.mapVariant) {
-      console.log('🗺️ Map variant changed to:', newConfig.mapVariant);
       this.initializeMapVariant(newConfig.mapVariant);
     }
     
-    console.log('✅ Game config updated:', this.config);
   }
 
   public getGameState(): GameState {
@@ -444,7 +415,6 @@ export class PongGame {
       // Initialize audio context on first user interaction
       if (this.audioContext && this.audioContext.state === 'suspended') {
         this.audioContext.resume().then(() => {
-          console.log('🔊 Audio context resumed on user interaction');
         }).catch(error => {
           console.warn('❌ Failed to resume audio context:', error);
         });
@@ -472,7 +442,6 @@ export class PongGame {
       if (key === 'a') {
         if (this.gameState.isPlaying && this.config.powerUpsEnabled) {
           this.activateCollectedPowerUp('player1');
-          console.log('🎮 Player 1 (A key) - activating power-up from inventory!');
         }
       }
       
@@ -480,7 +449,6 @@ export class PongGame {
       if (key === 't') {
         if (this.gameState.isPlaying && this.config.powerUpsEnabled) {
           this.activateCollectedPowerUp('player2');
-          console.log('🎮 Player 2 (T key) - activating power-up from inventory!');
         }
       }
       if (key === 'r') {
@@ -488,25 +456,49 @@ export class PongGame {
       }
   }
 
+  // The game moves in fixed steps of 1/60 s, whatever the screen's refresh rate,
+  // so it plays at the same speed on 60, 120 and 144 Hz screens and keeps its pace when a frame is late
+  private static readonly STEP_MS = 1000 / 60;
+  private lastFrameTime: number | null = null;
+  private stepAccumulator = 0;
+
   private gameLoop(): void {
-    console.log('Game loop running - isPlaying:', this.gameState.isPlaying, 'isPaused:', this.gameState.isPaused, 'isGameOver:', this.gameState.isGameOver);
-    
+    // Never run two loops at once (Start and Space both start the game)
+    if (this.animationId !== null) {
+      cancelAnimationFrame(this.animationId);
+      this.animationId = null;
+    }
+    this.lastFrameTime = null;
+    this.stepAccumulator = 0;
+    this.animationId = requestAnimationFrame((time) => this.frame(time));
+  }
+
+  private frame(time: number): void {
+    this.animationId = null;
     if (!this.gameState.isPlaying || this.gameState.isPaused || this.gameState.isGameOver) {
-      console.log('Game loop stopping because:', {
-        notPlaying: !this.gameState.isPlaying,
-        isPaused: this.gameState.isPaused,
-        isGameOver: this.gameState.isGameOver
-      });
       return;
     }
 
-    this.update();
+    if (this.lastFrameTime === null) {
+      this.lastFrameTime = time - PongGame.STEP_MS;
+    }
+    // After a long pause (tab hidden), don't fast-forward: at most 5 steps per frame
+    this.stepAccumulator += Math.min(time - this.lastFrameTime, PongGame.STEP_MS * 5);
+    this.lastFrameTime = time;
+
+    while (this.stepAccumulator >= PongGame.STEP_MS) {
+      this.update();
+      this.stepAccumulator -= PongGame.STEP_MS;
+      if (!this.gameState.isPlaying || this.gameState.isGameOver) break;
+    }
+
     this.render();
-    this.animationId = requestAnimationFrame(() => this.gameLoop());
+    if (this.gameState.isPlaying && !this.gameState.isPaused && !this.gameState.isGameOver) {
+      this.animationId = requestAnimationFrame((t) => this.frame(t));
+    }
   }
 
   private update(): void {
-    console.log('Update method called - game state:', this.gameState);
     
     // Update elapsed time
     this.gameState.elapsedTime = Date.now() - this.gameState.startTime;
@@ -543,11 +535,6 @@ export class PongGame {
   private getEffectivePaddleSpeed(player: Player): number {
     let base = this.config.paddleSpeed;
     
-    // Debug: Log paddle speed every 100 frames
-    if (Math.random() < 0.01) {
-      console.log('🎮 Paddle Speed Check - config.paddleSpeed:', this.config.paddleSpeed, 'base:', base);
-    }
-    
     const now = Date.now();
     if (player.temporaryPaddleSlowUntilMs && now < player.temporaryPaddleSlowUntilMs) {
       base *= 0.6;
@@ -572,7 +559,6 @@ export class PongGame {
   
     // Player 2 controls (Arrow Up/Down)
     if (!this.player2.isAI) {
-      console.log('Player2 is NOT AI, using manual controls');
       if (this.keys['arrowup']) {
         this.player2.y -= p2Speed;
       }
@@ -580,7 +566,6 @@ export class PongGame {
         this.player2.y += p2Speed;
       }
     } else {
-      console.log('Player2 IS AI, calling updateAI...');
       this.updateAI(p2Speed);
       
       // Handle AI power-ups (inventory system only)
@@ -595,25 +580,20 @@ export class PongGame {
   }
 
   private updateAI(aiSpeed: number): void {
-    console.log('AI updateAI called');
     
     // Simple AI: just follow the ball's Y position
     const ballY = this.ball.y;
     const paddleCenterY = this.player2.y + this.getPaddleHeight(this.player2) / 2;
     const difference = ballY - paddleCenterY;
     
-    console.log('Ball Y:', ballY, 'Paddle Center Y:', paddleCenterY, 'Difference:', difference);
     
     if (Math.abs(difference) > 10) { // Dead zone to prevent jittering
       if (difference > 0) {
-        console.log('AI moving DOWN');
         this.player2.y += aiSpeed;
       } else {
-        console.log('AI moving UP');
         this.player2.y -= aiSpeed;
       }
     } else {
-      console.log('AI staying still (in dead zone)');
     }
   }
 
@@ -802,10 +782,12 @@ export class PongGame {
   }
 
   private addSpin(hitter: 'player1' | 'player2'): void {
-    // Increase ball speed slightly after each paddle hit
-    const speedIncrease = 1.05;
-    this.ball.velocityX *= speedIncrease;
-    this.ball.velocityY *= speedIncrease;
+    // Each paddle hit makes the ball 8% faster, so a rally builds up.
+    // Capped below the paddle's hit zone (paddle + ball = 20 units) so the ball can't skip through a paddle.
+    const speedIncrease = 1.08;
+    const maxSpeed = 15;
+    this.ball.velocityX = Math.sign(this.ball.velocityX) * Math.min(Math.abs(this.ball.velocityX * speedIncrease), maxSpeed);
+    this.ball.velocityY = Math.sign(this.ball.velocityY) * Math.min(Math.abs(this.ball.velocityY * speedIncrease), maxSpeed);
 
     // Add some randomness to prevent repetitive gameplay
     let extra = (Math.random() - 0.5) * 0.5;
@@ -841,11 +823,8 @@ export class PongGame {
   }
 
   private checkGameEnd(): void {
-    console.log('Checking game end - Player1 score:', this.player1.score, 'Player2 score:', this.player2.score, 'Max score:', this.config.maxScore);
-    console.log('Game state:', this.gameState);
     
     if (this.player1.score >= this.config.maxScore || this.player2.score >= this.config.maxScore) {
-      console.log('Game ending! Winner:', this.player1.score >= this.config.maxScore ? this.player1.name : this.player2.name);
       this.gameState.isGameOver = true;
       this.gameState.isPlaying = false;
       this.gameState.winner = this.player1.score >= this.config.maxScore ? this.player1 : this.player2;
@@ -868,7 +847,6 @@ export class PongGame {
     this.ball.velocityX = this.config.ballSpeed * dir;
     this.ball.velocityY = this.config.ballSpeed * (Math.random() > 0.5 ? 1 : -1);
     
-    console.log('⚽ Ball Reset - config.ballSpeed:', this.config.ballSpeed, 'velocityX:', this.ball.velocityX);
   }
 
   private resetPaddles(): void {
@@ -876,7 +854,24 @@ export class PongGame {
     this.player2.y = this.config.canvasHeight / 2 - this.getPaddleHeight(this.player2) / 2;
   }
 
+  private updateRenderScale(): void {
+    const dpr = window.devicePixelRatio || 1;
+    const shownWidth = this.canvas.clientWidth || this.config.canvasWidth;
+    const scale = Math.min(2, Math.max(1, (shownWidth / this.config.canvasWidth) * dpr));
+    const width = Math.round(this.config.canvasWidth * scale);
+    const height = Math.round(this.config.canvasHeight * scale);
+    if (this.canvas.width !== width || this.canvas.height !== height) {
+      this.canvas.width = width;
+      this.canvas.height = height;
+    }
+    this.renderScale = scale;
+  }
+
   private render(): void {
+    // Draw in game units, scaled to the canvas's real pixel size
+    this.updateRenderScale();
+    this.ctx.setTransform(this.renderScale, 0, 0, this.renderScale, 0, 0);
+
     // Apply screen shake
     this.ctx.save();
     this.ctx.translate(this.screenShakeOffset.x, this.screenShakeOffset.y);
@@ -1276,12 +1271,10 @@ export class PongGame {
 
   private async initAudio(): Promise<void> {
     if (!this.config.soundEffects) {
-      console.log('🔇 Sound effects disabled, skipping audio initialization');
       return;
     }
     
     try {
-      console.log('🔊 Initializing audio system...');
       this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
       
       // Load audio files (only the ones we have)
@@ -1290,7 +1283,6 @@ export class PongGame {
       ];
       
       for (const fileName of audioFiles) {
-        console.log(`🎵 Loading audio file: ${fileName}.wav`);
         const response = await fetch(`/audio/${fileName}.wav`);
         if (!response.ok) {
           console.warn(`⚠️ Failed to load audio file: ${fileName}.wav (${response.status})`);
@@ -1298,10 +1290,8 @@ export class PongGame {
         }
         const arrayBuffer = await response.arrayBuffer();
         this.audioFiles[fileName] = await this.audioContext.decodeAudioData(arrayBuffer);
-        console.log(`✅ Successfully loaded: ${fileName}.wav`);
       }
       
-      console.log('🎉 Audio system initialized successfully!');
     } catch (error) {
       console.warn('❌ Audio initialization failed:', error);
     }
@@ -1309,7 +1299,6 @@ export class PongGame {
 
   private playSound(soundName: string): void {
     if (!this.config.soundEffects) {
-      console.log(`🔇 Sound effects disabled, not playing: ${soundName}`);
       return;
     }
     
@@ -1341,7 +1330,6 @@ export class PongGame {
     gainNode.connect(this.audioContext.destination);
     source.start();
       
-      console.log(`🔊 Playing sound: ${soundName} at volume: ${gainNode.gain.value}`);
     } catch (error) {
       console.warn(`❌ Failed to play sound ${soundName}:`, error);
     }
@@ -1432,17 +1420,14 @@ export class PongGame {
     switch (variant) {
       case 'classic':
         // No additional elements needed
-        console.log('🗺️ Classic map initialized');
         break;
         
       case 'obstacles':
         this.initializeObstacles();
-        console.log('🗺️ Obstacles map initialized');
         break;
         
       case 'moving_walls':
         this.initializeMovingWalls();
-        console.log('🗺️ Moving walls map initialized');
         break;
     }
   }
@@ -1603,7 +1588,6 @@ export class PongGame {
     };
     
     this.collectedPowerUps.push(powerUp);
-    console.log('📦 Added to inventory:', oldType, 'for', collector);
   }
 
   private updateExtraBalls(): void {
@@ -1741,7 +1725,6 @@ export class PongGame {
   private resumeGame(): void {
     if (this.gameState.isPaused) {
       this.gameState.isPaused = false;
-      console.log('Game resumed');
     }
   }
 
@@ -1756,7 +1739,6 @@ export class PongGame {
     const player = requestingPlayer === 'player1' ? this.player1 : this.player2;
     const opponent = requestingPlayer === 'player1' ? this.player2 : this.player1;
     
-    console.log(`🎮 ${requestingPlayer} activated ${powerUp.type} powerup!`);
     
     // Implement powerup effects for the 5 selected powerups
     switch (powerUp.type) {
@@ -1835,7 +1817,6 @@ export class PongGame {
 
     this.floatingPowerUps.push(powerUp);
     this.lastPowerUpSpawnAtMs = now;
-    console.log(`✨ Spawned floating powerup: ${randomType} at (${x.toFixed(0)}, ${y.toFixed(0)})`);
   }
 
   private updateFloatingPowerUps(): void {
@@ -1878,7 +1859,6 @@ export class PongGame {
     this.addScreenShake(2);
     this.createParticles(powerUp.x, powerUp.y, 8, this.getPowerUpColor(powerUp.type), 3);
     
-    console.log(`🎯 ${collector} collected floating powerup: ${powerUp.type}`);
   }
 
   private drawFloatingPowerUps(): void {
@@ -1914,7 +1894,7 @@ export class PongGame {
   private drawScores(): void {
   // Premium score: neon text and glow
   this.ctx.save();
-  this.ctx.font = 'bold 54px Orbitron, Arial';
+  this.ctx.font = 'bold 56px "Segoe UI", Arial, sans-serif';
   this.ctx.textAlign = 'center';
   this.ctx.shadowColor = '#00fff7';
   this.ctx.shadowBlur = 20;
@@ -1923,7 +1903,7 @@ export class PongGame {
   this.ctx.fillStyle = 'rgba(255,0,255,0.95)';
   this.ctx.fillText(this.player2.score.toString(), (this.config.canvasWidth * 3) / 4, 70);
   this.ctx.shadowBlur = 0;
-  this.ctx.font = 'bold 18px Orbitron, Arial';
+  this.ctx.font = 'bold 18px Orbitron, "Segoe UI", Arial, sans-serif';
   this.ctx.fillStyle = '#fff';
   this.ctx.fillText(this.player1.name, this.config.canvasWidth / 4, 100);
   this.ctx.fillText(this.player2.name, (this.config.canvasWidth * 3) / 4, 100);
@@ -1935,21 +1915,24 @@ export class PongGame {
     this.ctx.textAlign = 'center';
     
     if (!this.gameState.isPlaying && !this.gameState.isGameOver) {
-      this.ctx.font = 'bold 24px Arial';
+      this.ctx.font = 'bold 24px Orbitron, "Segoe UI", Arial, sans-serif';
       this.ctx.fillText('Press SPACE to Start', this.config.canvasWidth / 2, this.config.canvasHeight / 2 + 50);
-      this.ctx.font = '16px Arial';
-      this.ctx.fillText(`${this.player1.name}: W/S or ↑/↓ | ${this.player2.name}: I/K or Mouse`, this.config.canvasWidth / 2, this.config.canvasHeight / 2 + 80);
+      this.ctx.font = '16px "Segoe UI", Arial, sans-serif';
+      const controlsHint = this.player2.isAI
+        ? `${this.player1.name}: W/S or ↑/↓`
+        : `${this.player1.name}: W/S or ↑/↓ | ${this.player2.name}: I/K or Mouse`;
+      this.ctx.fillText(controlsHint, this.config.canvasWidth / 2, this.config.canvasHeight / 2 + 80);
       this.ctx.fillText('Press R to Reset', this.config.canvasWidth / 2, this.config.canvasHeight / 2 + 100);
     } else if (this.gameState.isPaused) {
-      this.ctx.font = 'bold 36px Arial';
+      this.ctx.font = 'bold 36px Orbitron, "Segoe UI", Arial, sans-serif';
       this.ctx.fillText('PAUSED', this.config.canvasWidth / 2, this.config.canvasHeight / 2);
-      this.ctx.font = '20px Arial';
+      this.ctx.font = '18px "Segoe UI", Arial, sans-serif';
       this.ctx.fillText('Press SPACE to Resume', this.config.canvasWidth / 2, this.config.canvasHeight / 2 + 40);
     } else if (this.gameState.isGameOver && this.gameState.winner) {
-      this.ctx.font = 'bold 36px Arial';
+      this.ctx.font = 'bold 36px Orbitron, "Segoe UI", Arial, sans-serif';
       this.ctx.fillStyle = '#ffd700';
       this.ctx.fillText(`${this.gameState.winner.name} Wins!`, this.config.canvasWidth / 2, this.config.canvasHeight / 2);
-      this.ctx.font = '20px Arial';
+      this.ctx.font = '18px "Segoe UI", Arial, sans-serif';
       this.ctx.fillStyle = '#ffffff';
       const gameTime = Math.floor(this.gameState.elapsedTime / 1000);
       this.ctx.fillText(`Game Time: ${gameTime}s`, this.config.canvasWidth / 2, this.config.canvasHeight / 2 + 40);
@@ -1960,77 +1943,99 @@ export class PongGame {
   private drawPowerUpInventory(): void {
     if (this.collectedPowerUps.length === 0) return;
 
-    this.ctx.save();
-    
-    // Position at bottom-left corner, smaller size
-    const x = 10;
-    const y = this.config.canvasHeight - 100;
-    const width = 300;
-    const height = 90;
-    
-    // Background
-    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
-    this.ctx.fillRect(x, y, width, height);
-    this.ctx.strokeStyle = '#00ff88';
-    this.ctx.lineWidth = 2;
-    this.ctx.strokeRect(x, y, width, height);
-
-    // Title
-    this.ctx.fillStyle = '#00ff88';
-    this.ctx.font = 'bold 14px Arial';
-    this.ctx.fillText(`Power-up Inventory`, x + 10, y + 20);
-    
-    // Instructions
-    this.ctx.font = '10px Arial';
-    this.ctx.fillStyle = '#ffffff';
-    this.ctx.fillText(`${this.player1.name}: Press A | ${this.player2.name}: Press T`, x + 10, y + 35);
-    
-    // Show power-ups for each player
+    // One small pill per player, in that player's colour, in the bottom corner on their side
     const p1PowerUps = this.collectedPowerUps.filter(pu => pu.collector === 'player1');
     const p2PowerUps = this.collectedPowerUps.filter(pu => pu.collector === 'player2');
-    
-    this.ctx.fillStyle = '#ffff00';
-    this.ctx.fillText(`P1: ${p1PowerUps.length} | P2: ${p2PowerUps.length}`, x + 10, y + 50);
-    
-    // Show power-up icons for each player
-    const iconSize = 20;
-    const spacing = 25;
-    
-    // Player 1 powerups (left side)
-    p1PowerUps.forEach((powerUp, index) => {
-      const iconX = x + 10 + (index * spacing);
-      const iconY = y + 65;
-      
-      this.ctx.fillStyle = this.getPowerUpColor(powerUp.type);
-      this.ctx.beginPath();
-      this.ctx.arc(iconX + iconSize/2, iconY + iconSize/2, iconSize/2, 0, Math.PI * 2);
-      this.ctx.fill();
-      
-      // Power-up symbol
-      this.ctx.fillStyle = '#ffffff';
-      this.ctx.font = '12px Arial';
-      this.ctx.textAlign = 'center';
-      this.ctx.fillText(this.getPowerUpSymbol(powerUp.type), iconX + iconSize/2, iconY + iconSize/2 + 4);
-    });
-    
-    // Player 2 powerups (right side)
-    p2PowerUps.forEach((powerUp, index) => {
-      const iconX = x + 150 + (index * spacing);
-      const iconY = y + 65;
-      
-      this.ctx.fillStyle = this.getPowerUpColor(powerUp.type);
-      this.ctx.beginPath();
-      this.ctx.arc(iconX + iconSize/2, iconY + iconSize/2, iconSize/2, 0, Math.PI * 2);
-      this.ctx.fill();
-      
-      // Power-up symbol
-      this.ctx.fillStyle = '#ffffff';
-      this.ctx.font = '12px Arial';
-      this.ctx.textAlign = 'center';
-      this.ctx.fillText(this.getPowerUpSymbol(powerUp.type), iconX + iconSize/2, iconY + iconSize/2 + 4);
-    });
-    
-    this.ctx.restore();
+    this.drawInventoryPill('left', p1PowerUps, 'A', '#00e6ff');
+    this.drawInventoryPill('right', p2PowerUps, this.player2.isAI ? 'AI' : 'T', '#ff00ff');
+  }
+
+  private drawInventoryPill(side: 'left' | 'right', items: Array<{ type: string }>, keyLabel: string, color: string): void {
+    if (items.length === 0) return;
+
+    const maxIcons = 5;
+    const shown = items.slice(0, maxIcons);
+    const extra = items.length - shown.length;
+    const height = 40;
+    const pad = 8;
+    const keyWidth = keyLabel.length > 1 ? 32 : 24;
+    const icon = 24;
+    const gap = 6;
+    const extraWidth = extra > 0 ? 28 : 0;
+    const width = pad + keyWidth + 10 + shown.length * (icon + gap) - gap + extraWidth + pad;
+    const margin = 16;
+    const x = side === 'left' ? margin : this.config.canvasWidth - margin - width;
+    const y = this.config.canvasHeight - margin - height;
+    const midY = y + height / 2;
+
+    const ctx = this.ctx;
+    ctx.save();
+
+    // Pill background with a thin neon border
+    this.roundedRectPath(x, y, width, height, height / 2);
+    ctx.fillStyle = 'rgba(8, 8, 32, 0.82)';
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.8;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Key to press (or "AI" for the computer)
+    const keyX = x + pad;
+    this.roundedRectPath(keyX, midY - 12, keyWidth, 24, 6);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.font = 'bold 13px "Segoe UI", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(keyLabel, keyX + keyWidth / 2, midY + 1);
+
+    // Power-up icons
+    let iconX = keyX + keyWidth + 10;
+    for (const item of shown) {
+      const cx = iconX + icon / 2;
+      ctx.beginPath();
+      ctx.arc(cx, midY, icon / 2, 0, Math.PI * 2);
+      ctx.fillStyle = this.getPowerUpColor(item.type);
+      ctx.globalAlpha = 0.9;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '13px Arial, sans-serif';
+      ctx.fillText(this.getPowerUpSymbol(item.type), cx, midY + 1);
+      iconX += icon + gap;
+    }
+
+    if (extra > 0) {
+      ctx.fillStyle = '#e0e0ff';
+      ctx.font = 'bold 12px Arial, sans-serif';
+      ctx.fillText(`+${extra}`, iconX - gap + extraWidth / 2, midY + 1);
+    }
+
+    ctx.restore();
+  }
+
+  private roundedRectPath(x: number, y: number, w: number, h: number, r: number): void {
+    const ctx = this.ctx;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h);
+    ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
   }
 
   private getPowerUpColor(type: string): string {
@@ -2121,7 +2126,7 @@ export function create1v1Game(canvas: HTMLCanvasElement, overrides?: Partial<Gam
   
   const game = new PongGame(canvas, {
     maxScore: 5, // Always use 5 for 1v1 games
-    ballSpeed: 5,
+    ballSpeed: 6,
     paddleSpeed: 7,
     ...visualSettings, // Only apply visual customizations
     ...overrides // Allow explicit overrides
@@ -2132,15 +2137,14 @@ export function create1v1Game(canvas: HTMLCanvasElement, overrides?: Partial<Gam
   // Store reference for real-time updates
   (window as any).currentGame = game;
   
-  console.log('🎮 Created 1v1 game with maxScore: 5, visual settings:', visualSettings);
   
   return game;
 }
 
 export function createAIGame(canvas: HTMLCanvasElement, difficulty: 'easy' | 'medium' | 'hard' = 'medium', overrides?: Partial<GameConfig>): PongGame {
   const difficultyConfig = {
-    easy: { ballSpeed: 2, paddleSpeed: 4 },
-    medium: { ballSpeed: 5, paddleSpeed: 7 },
+    easy: { ballSpeed: 3, paddleSpeed: 5 },
+    medium: { ballSpeed: 6, paddleSpeed: 7 },
     hard: { ballSpeed: 8, paddleSpeed: 10 }
   } as const;
   
@@ -2148,10 +2152,6 @@ export function createAIGame(canvas: HTMLCanvasElement, difficulty: 'easy' | 'me
   const globalSettings = (window as any).gameCustomizationSettings || {};
   const { maxScore: _, ballSpeed: __, paddleSpeed: ___, ...visualSettings } = globalSettings; // Exclude game rules and physics
   
-  console.log('🔍 DEBUG - Global settings:', globalSettings);
-  console.log('🔍 DEBUG - Visual settings after exclusion:', visualSettings);
-  console.log('🔍 DEBUG - Difficulty config:', difficultyConfig[difficulty]);
-  console.log('🔍 DEBUG - Overrides parameter:', overrides);
   
   const finalConfig = {
     maxScore: 5, // Always use 5 for AI games
@@ -2160,7 +2160,6 @@ export function createAIGame(canvas: HTMLCanvasElement, difficulty: 'easy' | 'me
     ...overrides // Allow explicit overrides (highest priority)
   };
   
-  console.log('🔍 DEBUG - Final config being passed to constructor:', finalConfig);
   
   const game = new PongGame(canvas, finalConfig);
   
@@ -2169,14 +2168,8 @@ export function createAIGame(canvas: HTMLCanvasElement, difficulty: 'easy' | 'me
   game.setAIDifficulty(difficulty);
   game.setPlayerNames('Player 1', 'AI Opponent');
   
-  console.log('🤖 AI Game created with difficulty:', difficulty);
-  console.log('🤖 Difficulty config applied:', difficultyConfig[difficulty]);
-  console.log('🤖 Player2 isAI:', game.getPlayers().player2.isAI);
   
   // Force log the actual config to verify
-  console.log('🤖 ACTUAL CONFIG CHECK:');
-  console.log('   - Ball Speed should be:', difficultyConfig[difficulty].ballSpeed);
-  console.log('   - Paddle Speed should be:', difficultyConfig[difficulty].paddleSpeed);
   
   return game;
 }

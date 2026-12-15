@@ -1,6 +1,7 @@
 import "./styles/style.css"; // Ensure your CSS is imported
 import "./styles/game-page.css"; // Game page styles
 import "./styles/auth-theme.css"; // Login and register cards
+import "./styles/polish.css"; // Last: shared look for cards, menu and profile
 import { createProfileSettings } from "./components/ProfileSettings";
 import { showTournamentBracketModal } from './components/TournamentModal';
 import { createFriendsSection } from "./components/FriendsSection";
@@ -428,7 +429,6 @@ function createNavbar(): HTMLElement {
   });
   navLinks.appendChild(homeLink);
   navLinks.appendChild(gamesLink);
-  navLinks.appendChild(ACCOUNTLink);
   
   // Profile Link
   const profileLink = document.createElement("a");
@@ -443,6 +443,7 @@ function createNavbar(): HTMLElement {
   });
   
   navLinks.appendChild(profileLink);
+  navLinks.appendChild(ACCOUNTLink); // Login/Logout always last
   
   // Language Selector
   const languageSelector = document.createElement('div');
@@ -701,9 +702,9 @@ function renderHomePage(): HTMLElement {
   const teamGrid = document.createElement("div");
   teamGrid.className = "team-grid";
   const teamMembers = [
-    { name: "Hanieh", avatar: "/pic1.png" },
-    { name: "Mira", avatar: "/pic2.png" },
-    { name: "Fatima Fidha", avatar: "/pic3.png" },
+    { name: "Hanieh Khaled", avatar: "/pic1.jpg" },
+    { name: "Mira Taleb", avatar: "/pic2.jpg" },
+    { name: "Fathima Fidha", avatar: "/pic3.jpg" },
   ];
   teamMembers.forEach((member) => {
     const memberCard = document.createElement("div");
@@ -711,6 +712,7 @@ function renderHomePage(): HTMLElement {
     const avatar = document.createElement("img");
     avatar.src = member.avatar;
     avatar.alt = `Avatar of ${member.name}`;
+    avatar.loading = "lazy";
     avatar.className = "team-member-avatar";
     const name = document.createElement("p");
     name.className = "team-member-name";
@@ -759,23 +761,35 @@ function renderTournamentPage(): HTMLElement {
       
       <div class="games-stats-bar">
         <div class="stat-item">
-          <span class="stat-number">1,247</span>
+          <span class="stat-number" data-stat="players">–</span>
           <span class="stat-label">${t.games.stats.activePlayers}</span>
         </div>
         <div class="stat-divider"></div>
         <div class="stat-item">
-          <span class="stat-number">89</span>
+          <span class="stat-number" data-stat="onlineMatches">–</span>
           <span class="stat-label">${t.games.stats.ongoingMatches}</span>
         </div>
         <div class="stat-divider"></div>
         <div class="stat-item">
-          <span class="stat-number">12</span>
+          <span class="stat-number" data-stat="tournaments">–</span>
           <span class="stat-label">${t.games.stats.tournaments}</span>
         </div>
       </div>
     </div>
   `;
   
+  // Fill the stats bar with the real numbers from the server
+  fetch('/api/site-stats')
+    .then(res => (res.ok ? res.json() : null))
+    .then((stats) => {
+      if (!stats) return;
+      heroSection.querySelectorAll<HTMLElement>('[data-stat]').forEach((el) => {
+        const value = stats[el.dataset.stat || ''];
+        if (typeof value === 'number') el.textContent = value.toLocaleString(languageManager.getCurrentLanguage());
+      });
+    })
+    .catch(() => { /* the dashes stay */ });
+
   // Game Modes Section
   const gameModesSection = document.createElement("div");
   gameModesSection.className = "game-modes-section";
@@ -812,15 +826,15 @@ function renderTournamentPage(): HTMLElement {
             
             <div class="mode-features">
               <div class="feature-item">
-                <i class="fas fa-zap"></i>
+                <i class="fas fa-keyboard"></i>
                 <span>${t.games.oneVsOne.features.instant}</span>
               </div>
               <div class="feature-item">
-                <i class="fas fa-chart-line"></i>
+                <i class="fas fa-globe"></i>
                 <span>${t.games.oneVsOne.features.ranked}</span>
               </div>
               <div class="feature-item">
-                <i class="fas fa-balance-scale"></i>
+                <i class="fas fa-chart-line"></i>
                 <span>${t.games.oneVsOne.features.skill}</span>
               </div>
             </div>
@@ -871,7 +885,7 @@ function renderTournamentPage(): HTMLElement {
             
             <div class="mode-features">
               <div class="feature-item">
-                <i class="fas fa-brain"></i>
+                <i class="fas fa-layer-group"></i>
                 <span>${t.games.ai.features.adaptive}</span>
               </div>
               <div class="feature-item">
@@ -879,7 +893,7 @@ function renderTournamentPage(): HTMLElement {
                 <span>${t.games.ai.features.practice}</span>
               </div>
               <div class="feature-item">
-                <i class="fas fa-trophy"></i>
+                <i class="fas fa-chart-bar"></i>
                 <span>${t.games.ai.features.skills}</span>
               </div>
             </div>
@@ -923,15 +937,15 @@ function renderTournamentPage(): HTMLElement {
             
             <div class="mode-features">
               <div class="feature-item">
-                <i class="fas fa-chess"></i>
+                <i class="fas fa-random"></i>
                 <span>${t.games.tournaments.features.strategic}</span>
               </div>
               <div class="feature-item">
-                <i class="fas fa-medal"></i>
+                <i class="fas fa-sitemap"></i>
                 <span>${t.games.tournaments.features.prestige}</span>
               </div>
               <div class="feature-item">
-                <i class="fas fa-fire"></i>
+                <i class="fas fa-crown"></i>
                 <span>${t.games.tournaments.features.competition}</span>
               </div>
             </div>
@@ -1568,7 +1582,7 @@ function createDashboardSection(userData: any): HTMLElement {
   dashboardHeader.className = "dashboard-header";
   dashboardHeader.innerHTML = `
     <div class="welcome-banner">
-      <h2>WELCOME BACK, ${escapeHtml(userData && userData.username ? userData.username.toUpperCase() : 'PLAYER')}!</h2>
+      <h2>${escapeHtml(t.profile.dashboard.welcome.replace('{name}', (userData && (userData.alias || userData.username)) || 'Player'))}</h2>
       <p>${t.profile.dashboard.overview}</p>
     </div>
   `;
@@ -1580,7 +1594,7 @@ function createDashboardSection(userData: any): HTMLElement {
   
   const kpiTitle = document.createElement("h3");
   // Short label for KPI section to avoid duplicating the welcome banner text
-  kpiTitle.textContent = "Overview";
+  kpiTitle.textContent = t.profile.dashboard.overviewTitle;
   kpiTitle.className = "dashboard-section-title";
   kpiSection.appendChild(kpiTitle);
   
@@ -1593,32 +1607,21 @@ function createDashboardSection(userData: any): HTMLElement {
       value: `#${userData.ranking}`, 
       subtitle: `${t.profile.dashboard.of} ${userData.totalPlayers} ${t.profile.dashboard.players}`,
       icon: "fa-crown", 
-      color: "gold",
-      trend: "up"
+      color: "gold"
     },
     { 
       label: t.profile.dashboard.winRate, 
       value: `${userData.winRate}%`, 
       subtitle: `${userData.wins}W / ${userData.losses}L`,
       icon: "fa-trophy", 
-      color: "success",
-      trend: "up"
+      color: "success"
     },
     { 
       label: t.profile.dashboard.streak, 
       value: userData.currentStreak, 
-      subtitle: `${t.profile.dashboard.best}: ${userData.longestStreak}`,
+      subtitle: `${t.profile.dashboard.best} ${userData.longestStreak}`,
       icon: "fa-fire", 
-      color: "warning",
-      trend: "up"
-    },
-    { 
-      label: t.profile.dashboard.playTime, 
-      value: `${Math.floor(userData.totalPlayTime / 60)}h ${userData.totalPlayTime % 60}m`, 
-      subtitle: `${t.profile.dashboard.avg}: ${userData.averageMatchDuration}min/game`,
-      icon: "fa-clock", 
-      color: "info",
-      trend: "up"
+      color: "warning"
     }
   ];
   
@@ -1632,7 +1635,6 @@ function createDashboardSection(userData: any): HTMLElement {
         <div class="kpi-label">${kpi.label}</div>
         <div class="kpi-sub">${kpi.subtitle}</div>
       </div>
-      <div class="kpi-trend ${kpi.trend}"></div>
     `;
     kpiGrid.appendChild(kpiCard);
   });
@@ -1703,7 +1705,7 @@ function createWeeklyPerformanceChart(weeklyStats: any[]): HTMLElement {
   if (!weeklyStats || weeklyStats.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'chart-empty';
-    empty.textContent = 'No weekly data available';
+    empty.textContent = t.profile.dashboard.noWeekly;
     chartContainer.appendChild(empty);
     return chartContainer;
   }
@@ -1768,10 +1770,11 @@ function createSkillProgressionChart(skillProgression: any[]): HTMLElement {
   const chartWrapper = document.createElement("div");
   chartWrapper.className = "line-chart-wrapper";
   
-  if (!skillProgression || skillProgression.length === 0) {
+  // One point is not a line: wait for at least two games
+  if (!skillProgression || skillProgression.length < 2) {
     const empty = document.createElement('div');
     empty.className = 'chart-empty';
-    empty.textContent = 'No skill progression data';
+    empty.textContent = t.profile.dashboard.noSkill;
     chartContainer.appendChild(empty);
     return chartContainer;
   }
@@ -1848,6 +1851,13 @@ function createRecentMatchesSummary(recentMatches: any[]): HTMLElement {
   const matchesList = document.createElement("div");
   matchesList.className = "recent-matches-list";
   
+  if (recentMatches.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'chart-empty';
+    empty.textContent = t.profile.dashboard.noMatches;
+    matchesList.appendChild(empty);
+  }
+
   recentMatches.forEach(match => {
     const matchItem = document.createElement("div");
     
@@ -1887,6 +1897,7 @@ function createRecentMatchesSummary(recentMatches: any[]): HTMLElement {
   });
   
   container.appendChild(matchesList);
+  if (recentMatches.length === 0) return container;
   
   const viewAllBtn = document.createElement("button");
   viewAllBtn.className = "secondary-button";

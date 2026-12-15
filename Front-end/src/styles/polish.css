@@ -1,0 +1,1087 @@
+/*
+ * Visual polish, loaded after every other stylesheet.
+ * One palette for the whole site: cyan #00e6ff, magenta #ff00ff, dark navy
+ * cards with a thin cyan border, pill buttons. Each block below fixes one
+ * screen; selectors start with #app where the older rules are more specific.
+ */
+
+/* ---------- Game cards (/tournament) ---------- */
+
+/* The pulsing rings sat in the middle of the card, on top of the text */
+#app .game-mode-card .icon-rings {
+  display: none;
+}
+
+#app .game-mode-card .mode-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 230, 255, 0.45);
+  background: radial-gradient(circle, rgba(0, 230, 255, 0.16) 0%, rgba(255, 0, 255, 0.08) 70%, transparent 100%);
+  box-shadow: 0 0 18px rgba(0, 230, 255, 0.25);
+}
+
+#app .game-mode-card .mode-icon > i {
+  font-size: 1.8rem;
+  color: #00e6ff;
+  -webkit-text-fill-color: #00e6ff;
+  background: none;
+  filter: drop-shadow(0 0 6px rgba(0, 230, 255, 0.6));
+}
+
+/* Same button on every card: magenta to cyan, like the home page button */
+#app .game-mode-card .premium-game-btn {
+  padding: 0.9rem 2rem;
+  min-height: 52px;
+  border-radius: 999px;
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  box-shadow: 0 0 18px rgba(255, 0, 255, 0.25);
+}
+
+#app .game-mode-card .premium-game-btn::before {
+  content: none;
+}
+
+#app .game-mode-card .premium-game-btn .btn-bg,
+#app .game-mode-card .premium-game-btn:hover .btn-bg {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff00ff, #00e6ff);
+  opacity: 1;
+  transform: none;
+}
+
+#app .game-mode-card .premium-game-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 26px rgba(0, 230, 255, 0.45);
+}
+
+#app .game-mode-card .premium-game-btn:hover .btn-content i {
+  transform: none;
+}
+
+#app .game-mode-card .premium-game-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* "Play online" is the second choice on the 1v1 card: outlined */
+#app .game-mode-card #play-online-btn {
+  box-shadow: none;
+  border: 1px solid rgba(0, 230, 255, 0.6);
+}
+
+#app .game-mode-card #play-online-btn .btn-bg,
+#app .game-mode-card #play-online-btn:hover .btn-bg {
+  background: rgba(0, 230, 255, 0.06);
+}
+
+#app .game-mode-card #play-online-btn .btn-content {
+  color: #00e6ff;
+  text-shadow: none;
+}
+
+#app .game-mode-card #play-online-btn:hover {
+  border-color: #00e6ff;
+  box-shadow: 0 0 16px rgba(0, 230, 255, 0.3);
+}
+
+/* Games page title: "Games" on one line, the tagline under it */
+.games-hero-title .title-main,
+.games-hero-title .title-sub {
+  display: block;
+}
+
+.games-hero-title .title-sub {
+  margin-top: 0.4rem;
+  font-size: 0.42em;
+  letter-spacing: 0.2em;
+}
+
+.games-stats-bar .stat-divider {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* Three small boxes in a row instead of a tall column */
+  .games-stats-bar {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.6rem;
+    width: 100%;
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .games-stats-bar .stat-item {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0.8rem 0.4rem;
+    text-align: center;
+  }
+
+  .games-stats-bar .stat-number {
+    font-size: 1.5rem;
+  }
+
+  .games-stats-bar .stat-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+  }
+}
+
+/* ---------- Game field ---------- */
+
+/* Keep the field at its real 2:1 shape instead of stretching it to fill the page */
+.game-container .game-canvas-wrapper {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: min(100%, calc((100vh - 300px) * 2));
+  min-width: min(100%, 320px);
+  aspect-ratio: 2 / 1;
+  box-sizing: border-box;
+  margin: 0 auto 1rem;
+}
+
+.game-container .game-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.game-container:fullscreen .game-canvas-wrapper {
+  max-width: min(100%, calc(100vh * 2));
+  margin: auto;
+}
+
+/* Orbitron draws 0 as a slashed box; scores use a plain face */
+.game-page .stat-value {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  /* One compact row so the header doesn't cover the top of the field */
+  .game-page .game-header {
+    padding: 0.6rem 0.75rem;
+  }
+
+  .game-page .game-controls {
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+
+  .game-page .game-title {
+    font-size: 1.05rem;
+  }
+
+  .game-page .game-status {
+    font-size: 0.75rem;
+  }
+
+  .game-page .game-container {
+    top: 72px;
+  }
+}
+
+/* ---------- "Access required" card for guests ---------- */
+
+#app .login-required-section {
+  display: flex;
+  justify-content: center;
+  padding: 3rem 1rem;
+}
+
+#app .login-required-section .login-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding: 2.5rem 2.25rem 2rem;
+  box-sizing: border-box;
+  text-align: center;
+  background: rgba(8, 8, 32, 0.88);
+  border: 1px solid rgba(0, 230, 255, 0.45);
+  border-radius: 20px;
+  box-shadow:
+    0 0 24px rgba(0, 230, 255, 0.18),
+    0 0 60px rgba(255, 0, 255, 0.08);
+  color: #e0e0ff;
+}
+
+#app .login-required-section .card-glow,
+#app .login-required-section .btn-glow {
+  display: none;
+}
+
+#app .login-required-section .login-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 1.25rem;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 230, 255, 0.45);
+  background: rgba(0, 230, 255, 0.08);
+  color: #00e6ff;
+  font-size: 1.5rem;
+}
+
+#app .login-required-section h2 {
+  margin: 0 0 0.75rem;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.45rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, #00e6ff, #ff00ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+#app .login-required-section p {
+  margin: 0 0 1.75rem;
+  color: #b4b6e8;
+  line-height: 1.6;
+}
+
+#app .login-required-section .login-access-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 1.25rem;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00e6ff, #00b3ff);
+  color: #03121f;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 0 18px rgba(0, 230, 255, 0.45);
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+#app .login-required-section .login-access-btn .btn-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #03121f;
+}
+
+#app .login-required-section .login-access-btn:hover {
+  box-shadow: 0 0 26px rgba(0, 230, 255, 0.7);
+  transform: translateY(-1px);
+}
+
+#app .login-required-section .login-access-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* ---------- Mobile menu ---------- */
+
+@media (max-width: 768px) {
+  /* A sheet that drops down under the header instead of a side panel over the logo */
+  .navbar .navbar-links-container {
+    top: 60px;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: calc(100vh - 60px);
+    overflow-y: auto;
+    padding: 0.75rem 1rem 1.25rem;
+    box-sizing: border-box;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 0;
+    background: #080a1c;
+    border-bottom: 1px solid rgba(0, 230, 255, 0.25);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    clip-path: inset(0 0 100% 0);
+  }
+
+  .navbar .navbar-links-container.active {
+    clip-path: inset(0 0 -60px 0);
+  }
+
+  .navbar .navbar-links {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    width: 100%;
+    height: auto;
+    padding: 0;
+    text-align: left;
+  }
+
+  .navbar .navbar-link {
+    width: 100%;
+    height: auto;
+    box-sizing: border-box;
+    padding: 0.85rem 1rem;
+    justify-content: flex-start;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    border-radius: 10px;
+    border-left: 3px solid transparent;
+    text-shadow: none;
+  }
+
+  .navbar .navbar-link::before,
+  .navbar .navbar-link::after {
+    display: none;
+  }
+
+  .navbar .navbar-link:hover {
+    background: rgba(0, 230, 255, 0.06);
+  }
+
+  .navbar .navbar-link.active {
+    color: #00e6ff;
+    background: rgba(0, 230, 255, 0.12);
+    border-left-color: #00e6ff;
+  }
+
+  /* Language, text size and contrast on one row, all 44px tall */
+  .navbar .accessibility-controls {
+    flex-direction: row;
+    width: 100%;
+    margin: 0.75rem 0 0;
+    padding: 0.9rem 0 0;
+    border-top: 1px solid rgba(0, 230, 255, 0.15);
+  }
+
+  .navbar .controls-container {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.6rem;
+    width: 100%;
+  }
+
+  .navbar .language-selector {
+    width: auto;
+    margin: 0;
+  }
+
+  .navbar .language-btn,
+  .navbar .font-size-controls,
+  .navbar .accessibility-btn {
+    height: 44px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    border: 1px solid rgba(0, 230, 255, 0.35);
+    background: rgba(255, 255, 255, 0.04);
+    margin: 0;
+  }
+
+  .navbar .language-btn {
+    width: auto;
+    min-width: 0;
+    padding: 0 0.9rem;
+    font-size: 0.95rem;
+    gap: 0.5rem;
+  }
+
+  .navbar .font-size-controls {
+    width: auto;
+    padding: 0 0.35rem;
+    gap: 0.25rem;
+    justify-content: center;
+  }
+
+  .navbar .font-size-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+  }
+
+  .navbar .font-size-display {
+    min-width: 24px;
+  }
+
+  .navbar .accessibility-btn {
+    width: 44px;
+    color: #00e6ff;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar .navbar-links-container {
+    top: 55px;
+    width: 100%;
+    max-height: calc(100vh - 55px);
+    padding-top: 0.75rem;
+  }
+}
+
+/* ---------- Profile page ---------- */
+
+#profile > .section-title {
+  text-align: center;
+}
+
+#profile > .section-title::after {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Tabs wrap onto a second row instead of being cut off */
+#profile .tab-buttons {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  overflow: visible;
+  margin-bottom: 2rem;
+}
+
+#profile .tab-button {
+  flex: 1 1 150px;
+  min-width: 0;
+  padding: 0.8rem 1rem;
+  font-size: 0.85rem;
+  border: 1px solid transparent;
+}
+
+#profile .tab-button.active {
+  border-color: rgba(0, 230, 255, 0.45);
+}
+
+#profile .tab-button:focus-visible {
+  outline: 2px solid #00e6ff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  #profile .tab-buttons {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  #profile .tab-button {
+    flex: 1 1 calc(50% - 6px);
+    padding: 0.75rem 0.5rem;
+    font-size: 0.75rem;
+    gap: 0.4rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+/* Section headings in the dashboard already have a bar on the left */
+#profile .dashboard-section-title::after {
+  display: none;
+}
+
+#profile .welcome-banner h2 {
+  font-size: 1.6rem;
+  overflow-wrap: anywhere;
+}
+
+/* Rank, win rate and streak: one row of three on wide screens */
+#profile .kpi-grid {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+/* Empty charts and lists: centred, quiet text */
+#profile .chart-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  padding: 1rem;
+  text-align: center;
+  color: #b4b6e8;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* ---------- Pop-ups: 1v1 opponent, AI level, tournament setup ---------- */
+
+/* Shared card look (same as the login card) */
+#username-modal.opponent-modal-overlay,
+body .ai-difficulty-modal,
+body .modal-overlay:has(> .tournament-container) {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  box-sizing: border-box;
+  background: rgba(3, 3, 16, 0.82);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+#username-modal .opponent-modal,
+body .ai-difficulty-modal .modal-content,
+body .modal-overlay .tournament-container {
+  position: relative;
+  width: 100%;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  box-sizing: border-box;
+  background: rgba(8, 8, 32, 0.96);
+  border: 1px solid rgba(0, 230, 255, 0.45);
+  border-image: none;
+  border-radius: 20px;
+  box-shadow:
+    0 0 24px rgba(0, 230, 255, 0.18),
+    0 0 60px rgba(255, 0, 255, 0.08);
+  color: #e0e0ff;
+  font-family: inherit;
+  text-align: center;
+}
+
+/* 1v1 opponent */
+#username-modal .opponent-modal {
+  display: block;
+  animation: none;
+  max-width: 420px;
+  padding: 2.25rem 2rem 2rem;
+}
+
+#username-modal .opponent-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #b4b6e8;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#username-modal .opponent-modal-close:hover,
+#username-modal .opponent-modal-close:focus-visible {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+#username-modal .opponent-modal-title {
+  margin: 0 0 1.5rem;
+  padding: 0 1.75rem;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #00e6ff;
+}
+
+/* Text fields in every pop-up */
+#username-modal .opponent-modal .opponent-modal-input,
+body .tournament-container .tournament-title-input,
+body .tournament-container .player-input {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(0, 230, 255, 0.35);
+  border-radius: 12px;
+  box-shadow: none;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-align: left;
+  outline: none;
+  transform: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#username-modal .opponent-modal .opponent-modal-input:focus,
+body .tournament-container .tournament-title-input:focus,
+body .tournament-container .player-input:focus {
+  border-color: #00e6ff;
+  box-shadow: 0 0 0 3px rgba(0, 230, 255, 0.18);
+  transform: none;
+}
+
+#username-modal .opponent-modal .opponent-modal-input::placeholder,
+body .tournament-container .tournament-title-input::placeholder,
+body .tournament-container .player-input::placeholder {
+  color: rgba(224, 224, 255, 0.45);
+  opacity: 1;
+}
+
+/* Main button in every pop-up: the same pill as on the game cards */
+#username-modal .opponent-modal .opponent-modal-submit,
+body .tournament-container .start-button,
+body .tournament-container .confirm-selection-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 1rem;
+  padding: 0.8rem 1.25rem;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff00ff, #00e6ff);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 18px rgba(255, 0, 255, 0.25);
+  cursor: pointer;
+  transform: none;
+  transition: box-shadow 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+
+body .tournament-container .start-button::before {
+  content: none;
+}
+
+#username-modal .opponent-modal .opponent-modal-submit:hover,
+body .tournament-container .start-button:not(:disabled):hover,
+body .tournament-container .confirm-selection-button:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 26px rgba(0, 230, 255, 0.45);
+}
+
+body .tournament-container .start-button:disabled,
+body .tournament-container .confirm-selection-button:disabled {
+  background: linear-gradient(90deg, #ff00ff, #00e6ff);
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+#username-modal .opponent-modal .opponent-modal-submit:focus-visible,
+body .tournament-container .start-button:focus-visible,
+body .tournament-container .confirm-selection-button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+.opponent-modal-error {
+  margin-top: 0.75rem;
+  color: #ff8a8a;
+  font-size: 0.9rem;
+}
+
+/* AI level */
+body .ai-difficulty-modal .modal-content {
+  max-width: 460px;
+  padding: 2rem;
+}
+
+body .ai-difficulty-modal .modal-header {
+  display: block;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  background: none;
+  border: none;
+  text-align: center;
+}
+
+body .ai-difficulty-modal .modal-header h3 {
+  margin: 0 0 0.5rem;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.25rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #00e6ff;
+  -webkit-text-fill-color: #00e6ff;
+  background: none;
+  text-shadow: none;
+}
+
+body .ai-difficulty-modal .modal-header p {
+  margin: 0;
+  color: #b4b6e8;
+  font-size: 0.95rem;
+}
+
+body .ai-difficulty-modal .difficulty-options {
+  gap: 0.75rem;
+  margin: 0;
+}
+
+body .ai-difficulty-modal .difficulty-btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1rem;
+  width: 100%;
+  min-height: 0;
+  padding: 0.9rem 1.1rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(0, 230, 255, 0.2);
+  border-left: 4px solid var(--level-color, #00e6ff);
+  border-radius: 14px;
+  box-shadow: none;
+  text-align: left;
+  transform: none;
+}
+
+body .ai-difficulty-modal .difficulty-btn.easy { --level-color: #2ee59d; }
+body .ai-difficulty-modal .difficulty-btn.medium { --level-color: #ffc44d; }
+body .ai-difficulty-modal .difficulty-btn.hard { --level-color: #ff5c7a; }
+
+body .ai-difficulty-modal .difficulty-btn:hover,
+body .ai-difficulty-modal .difficulty-btn:focus-visible {
+  background: rgba(0, 230, 255, 0.08);
+  border-color: rgba(0, 230, 255, 0.5);
+  border-left-color: var(--level-color, #00e6ff);
+  transform: none;
+  outline: none;
+}
+
+body .ai-difficulty-modal .difficulty-icon {
+  flex: 0 0 auto;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+body .ai-difficulty-modal .difficulty-info {
+  text-align: left;
+}
+
+body .ai-difficulty-modal .difficulty-info h4 {
+  margin: 0 0 0.15rem;
+  color: var(--level-color, #00e6ff);
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+body .ai-difficulty-modal .difficulty-info p {
+  margin: 0 0 0.15rem;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+body .ai-difficulty-modal .difficulty-info small {
+  color: #b4b6e8;
+  font-size: 0.8rem;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* Secondary buttons: outlined, never red (cancelling is not an error) */
+body .ai-difficulty-modal .cancel-btn,
+body .tournament-container .back-button {
+  min-height: 44px;
+  padding: 0.6rem 1.5rem;
+  background: transparent;
+  border: 1px solid rgba(224, 224, 255, 0.35);
+  border-radius: 999px;
+  color: #e0e0ff;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+body .ai-difficulty-modal .cancel-btn:hover,
+body .tournament-container .back-button:hover {
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Tournament setup */
+body .modal-overlay .tournament-container {
+  max-width: 560px;
+  padding: 2.25rem 2rem 2rem;
+  animation: none;
+  backdrop-filter: none;
+}
+
+body .tournament-container .bracket-preview {
+  display: none;
+}
+
+body .tournament-container .close-btn {
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #b4b6e8;
+  font-family: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  text-shadow: none;
+}
+
+body .tournament-container .close-btn:hover,
+body .tournament-container .close-btn:focus-visible {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+  transform: none;
+  text-shadow: none;
+}
+
+body .tournament-container .title {
+  margin: 0 0 0.5rem;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.6rem;
+  letter-spacing: 0.08em;
+  text-shadow: none;
+  filter: drop-shadow(0 0 8px rgba(0, 230, 255, 0.4));
+}
+
+body .tournament-container .subtitle {
+  margin: 0 0 1.5rem;
+  color: #b4b6e8;
+  font-size: 0.85rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  opacity: 1;
+}
+
+body .tournament-container .tournament-title-container {
+  margin-bottom: 1.5rem;
+}
+
+body .tournament-container .tournament-title-input {
+  text-align: center;
+}
+
+body .tournament-container .players-grid {
+  gap: 1.4rem 1rem;
+  margin-bottom: 1rem;
+  padding-top: 0.75rem;
+}
+
+body .tournament-container .player-slot {
+  min-height: 0;
+  padding: 1.4rem 0.9rem 0.9rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(0, 230, 255, 0.2);
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+body .tournament-container .player-slot.filled {
+  border-color: rgba(0, 230, 255, 0.6);
+  background: rgba(0, 230, 255, 0.06);
+  box-shadow: none;
+}
+
+body .tournament-container .player-slot.duplicate-error {
+  border-color: #ff5c7a;
+  background: rgba(255, 92, 122, 0.08);
+  box-shadow: none;
+}
+
+body .tournament-container .player-number {
+  top: -11px;
+  left: 14px;
+  padding: 3px 10px;
+  color: #03121f;
+  font-size: 0.7rem;
+  box-shadow: none;
+}
+
+/* The "VS" badge sat on top of the inputs; the bracket view shows who plays whom */
+body .tournament-container .vs-indicator {
+  display: none;
+}
+
+body .tournament-container .error-message {
+  margin: 1rem 0 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba(255, 92, 122, 0.6);
+  background: rgba(255, 92, 122, 0.08);
+  border-radius: 12px;
+  text-align: left;
+}
+
+body .tournament-container .player-selection-card {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(0, 230, 255, 0.2);
+  border-radius: 14px;
+  box-shadow: none;
+  transform: none;
+}
+
+body .tournament-container .player-selection-card:hover {
+  border-color: rgba(0, 230, 255, 0.6);
+  box-shadow: none;
+  transform: none;
+}
+
+body .tournament-container .player-selection-card.selected {
+  border-color: #00e6ff;
+  background: rgba(0, 230, 255, 0.1);
+  box-shadow: 0 0 0 3px rgba(0, 230, 255, 0.18);
+  transform: none;
+}
+
+body .tournament-container .player-selection-number {
+  color: #03121f;
+}
+
+body .tournament-container .player-selection-name {
+  font-family: inherit;
+  letter-spacing: normal;
+}
+
+body .tournament-container .selection-buttons {
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+body .tournament-container .selection-buttons .confirm-selection-button {
+  margin-top: 0;
+}
+
+@media (max-width: 480px) {
+  #username-modal .opponent-modal,
+  body .ai-difficulty-modal .modal-content,
+  body .modal-overlay .tournament-container {
+    margin: 0;
+    padding: 2rem 1.25rem 1.5rem;
+  }
+
+  body .tournament-container .selection-buttons {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}
+
+/* ---------- Tournament champion pop-up ---------- */
+
+.champion-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(3, 3, 16, 0.82);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.champion-dialog {
+  width: 100%;
+  max-width: 440px;
+  padding: 2.5rem 2rem 2rem;
+  box-sizing: border-box;
+  text-align: center;
+  background: rgba(8, 8, 32, 0.95);
+  border: 1px solid rgba(255, 215, 0, 0.55);
+  border-radius: 20px;
+  box-shadow: 0 0 30px rgba(255, 215, 0, 0.2), 0 0 60px rgba(255, 0, 255, 0.1);
+  color: #e0e0ff;
+}
+
+.champion-crown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 1.25rem;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 215, 0, 0.6);
+  background: rgba(255, 215, 0, 0.08);
+  color: #ffd700;
+  font-size: 2rem;
+  filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.5));
+}
+
+.champion-title {
+  margin: 0;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #ffd700;
+}
+
+.champion-winner {
+  margin: 0.75rem 0;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 2rem;
+  overflow-wrap: anywhere;
+  background: linear-gradient(135deg, #00e6ff, #ff00ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.champion-text {
+  margin: 0 0 1.75rem;
+  color: #b4b6e8;
+}
+
+.champion-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 48px;
+  padding: 0.75rem 1.25rem;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00e6ff, #00b3ff);
+  color: #03121f;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 0 18px rgba(0, 230, 255, 0.45);
+  cursor: pointer;
+}
+
+.champion-back-btn:hover {
+  box-shadow: 0 0 26px rgba(0, 230, 255, 0.7);
+}
+
+.champion-back-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+/* ---------- Screen-reader-only text (live regions) ---------- */
+
+.hidden-visually {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

@@ -154,8 +154,10 @@ export interface Translations {
       winRate: string;
       streak: string;
       best: string;
-      playTime: string;
-      avg: string;
+      overviewTitle: string;
+      noMatches: string;
+      noWeekly: string;
+      noSkill: string;
       analytics: string;
       weekly: string;
       wins: string;
@@ -166,7 +168,6 @@ export interface Translations {
       advanced: string;
       avgScore: string;
       perfectGames: string;
-      comebacks: string;
       achievements: string;
       winStreakMaster: string;
       winStreakDesc: string;
@@ -350,11 +351,11 @@ export const translations: Record<string, Translations> = {
     oneVsOne: {
       title: '1v1 Battle',
       subtitle: 'Face your opponent',
-      description: 'Challenge a friend or random player to an intense one-on-one ping pong match. Quick games, instant action!',
+      description: 'Play a friend on the same keyboard, or another logged-in player online. First to 5 points wins.',
       features: {
-        instant: 'Instant matchmaking',
-        ranked: 'Ranked competitive play',
-        skill: 'Skill-based matching'
+        instant: 'Local match on one keyboard',
+        ranked: 'Online match against another player',
+        skill: 'Results saved to your stats'
       },
       playNow: 'PLAY NOW',
       findMatch: 'FIND MATCH',
@@ -367,11 +368,11 @@ export const translations: Record<string, Translations> = {
     ai: {
       title: 'AI Challenge',
       subtitle: 'Face the machine',
-      description: 'Test your skills against our advanced AI opponents with different difficulty levels.',
+      description: 'Play against the computer on Easy, Medium or Hard.',
       features: {
-        adaptive: 'Adaptive difficulty',
+        adaptive: 'Three difficulty levels',
         practice: 'Perfect for practice',
-        skills: 'Improve your skills'
+        skills: 'Wins and losses count in your stats'
       },
       playNow: 'PLAY AI',
       difficultyModal: {
@@ -396,12 +397,12 @@ export const translations: Record<string, Translations> = {
       }
     },      tournaments: {
         title: "TOURNAMENTS",
-        subtitle: "Elite competition awaits",
-        description: "Join exclusive tournaments and compete against the best players for ultimate glory.",
+        subtitle: "Four players, one champion",
+        description: "Run a 4-player knockout on this computer: a random draw, two semi-finals and a final.",
         features: {
-          strategic: "Strategic bracket system",
-          prestige: "Prestige rewards",
-          competition: "Elite competition"
+          strategic: "Random draw for the semi-finals",
+          prestige: "Semi-finals and a final",
+          competition: "Champion announced at the end"
         },
         joinTournament: "JOIN TOURNAMENT",
         createTournament: "CREATE TOURNAMENT",
@@ -430,13 +431,13 @@ export const translations: Record<string, Translations> = {
         }
       },
       stats: {
-        activePlayers: "ACTIVE PLAYERS",
-        ongoingMatches: "ONGOING MATCHES", 
-        tournaments: "LIVE TOURNAMENTS"
+        activePlayers: "PLAYERS",
+        ongoingMatches: "ONLINE MATCHES NOW", 
+        tournaments: "TOURNAMENTS PLAYED"
       },
       loginRequired: {
         title: "Access Required",
-        description: "Login to unlock all game modes and compete with players worldwide",
+        description: "Log in to play local, online, AI and tournament games.",
         button: "LOGIN TO PLAY"
       }
     },
@@ -450,7 +451,7 @@ export const translations: Record<string, Translations> = {
         history: "MATCH HISTORY"
       },
       dashboard: {
-        welcome: "WELCOME BACK, PRO PLAYER!",
+        welcome: "Welcome back, {name}!",
         overview: "Here's your gaming overview and performance insights",
         rank: "Current Rank",
         of: "of",
@@ -458,8 +459,6 @@ export const translations: Record<string, Translations> = {
         winRate: "Win Rate",
         streak: "Current Streak",
         best: "Best:",
-        playTime: "Total Play Time",
-        avg: "Avg:",
         analytics: "PERFORMANCE ANALYTICS",
         weekly: "Weekly Performance",
         wins: "Wins",
@@ -470,7 +469,10 @@ export const translations: Record<string, Translations> = {
         advanced: "Advanced Statistics",
         avgScore: "AVERAGE SCORE",
         perfectGames: "PERFECT GAMES",
-        comebacks: "COMEBACKS",
+        overviewTitle: "Overview",
+        noMatches: "No matches yet. Play a game and it will show up here.",
+        noWeekly: "Your weekly wins and losses will appear after your first game.",
+        noSkill: "Your rating chart will appear after your first game.",
         achievements: "ACHIEVEMENTS & GOALS",
         winStreakMaster: "Win Streak Master",
         winStreakDesc: "Win 10 games in a row",
@@ -645,11 +647,11 @@ export const translations: Record<string, Translations> = {
       oneVsOne: {
         title: "COMBATS 1V1",
         subtitle: "Matchs rapides, action instantanée",
-        description: "Lancez-vous dans des combats un contre un à rythme effréné. Perfectionnez vos compétences et grimpez l'échelle classée.",
+        description: "Jouez contre un ami sur le même clavier, ou contre un autre joueur connecté en ligne. Le premier à 5 points gagne.",
         features: {
-          instant: "Matchmaking instantané",
-          ranked: "Progression classée",
-          skill: "Correspondance par compétence"
+          instant: "Match local sur un seul clavier",
+          ranked: "Match en ligne contre un autre joueur",
+          skill: "Résultats enregistrés dans vos statistiques"
         },
         playNow: "JOUER MAINTENANT",
         findMatch: "TROUVER UN MATCH",
@@ -662,11 +664,11 @@ export const translations: Record<string, Translations> = {
       ai: {
         title: "Défi IA",
         subtitle: "Affrontez la machine",
-        description: "Testez vos compétences contre nos adversaires IA avancés avec différents niveaux de difficulté.",
+        description: "Jouez contre l'ordinateur en mode Facile, Moyen ou Difficile.",
         features: {
-          adaptive: "Difficulté adaptative",
+          adaptive: "Trois niveaux de difficulté",
           practice: "Parfait pour s'entraîner",
-          skills: "Améliorez vos compétences"
+          skills: "Victoires et défaites comptées dans vos statistiques"
         },
         playNow: "JOUER CONTRE IA",
         difficultyModal: {
@@ -692,12 +694,12 @@ export const translations: Record<string, Translations> = {
       },
       tournaments: {
         title: "TOURNOIS",
-        subtitle: "La compétition d'élite vous attend",
-        description: "Rejoignez des tournois exclusifs et affrontez les meilleurs joueurs pour la gloire ultime.",
+        subtitle: "Quatre joueurs, un champion",
+        description: "Organisez un tournoi à élimination de 4 joueurs sur cet ordinateur : tirage au sort, deux demi-finales et une finale.",
         features: {
-          strategic: "Système de bracket stratégique",
-          prestige: "Récompenses de prestige",
-          competition: "Compétition d'élite"
+          strategic: "Tirage au sort des demi-finales",
+          prestige: "Demi-finales et finale",
+          competition: "Champion annoncé à la fin"
         },
         joinTournament: "REJOINDRE TOURNOI",
         createTournament: "CRÉER TOURNOI",
@@ -726,13 +728,13 @@ export const translations: Record<string, Translations> = {
         }
       },
       stats: {
-        activePlayers: "JOUEURS ACTIFS",
-        ongoingMatches: "MATCHS EN COURS",
-        tournaments: "TOURNOIS EN DIRECT"
+        activePlayers: "JOUEURS",
+        ongoingMatches: "MATCHS EN LIGNE EN COURS",
+        tournaments: "TOURNOIS JOUÉS"
       },
       loginRequired: {
         title: "Accès Requis",
-        description: "Connectez-vous pour débloquer tous les modes de jeu et affronter des joueurs du monde entier",
+        description: "Connectez-vous pour jouer en local, en ligne, contre l'IA et en tournoi.",
         button: "SE CONNECTER POUR JOUER"
       }
     },
@@ -746,7 +748,7 @@ export const translations: Record<string, Translations> = {
         history: "HISTORIQUE DES MATCHS"
       },
       dashboard: {
-        welcome: "BON RETOUR, JOUEUR PRO !",
+        welcome: "Bon retour, {name} !",
         overview: "Voici votre aperçu de jeu et vos informations de performance",
         rank: "Rang Actuel",
         of: "sur",
@@ -754,8 +756,6 @@ export const translations: Record<string, Translations> = {
         winRate: "Taux de Victoire",
         streak: "Série Actuelle",
         best: "Meilleur:",
-        playTime: "Temps de Jeu Total",
-        avg: "Moy:",
         analytics: "ANALYSES DE PERFORMANCE",
         weekly: "Performance Hebdomadaire",
         wins: "Victoires",
@@ -766,7 +766,10 @@ export const translations: Record<string, Translations> = {
         advanced: "Statistiques Avancées",
         avgScore: "SCORE MOYEN",
         perfectGames: "JEUX PARFAITS",
-        comebacks: "RETOURS",
+        overviewTitle: "Aperçu",
+        noMatches: "Aucun match pour l'instant. Jouez une partie et elle apparaîtra ici.",
+        noWeekly: "Vos victoires et défaites par semaine apparaîtront après votre première partie.",
+        noSkill: "Votre courbe de classement apparaîtra après votre première partie.",
         achievements: "SUCCÈS ET OBJECTIFS",
         winStreakMaster: "Maître des Séries",
         winStreakDesc: "Gagner 10 jeux d'affilée",
@@ -941,11 +944,11 @@ export const translations: Record<string, Translations> = {
       oneVsOne: {
         title: "BATALLAS 1V1",
         subtitle: "Partidas rápidas, acción instantánea",
-        description: "Sumérgete en batallas uno contra uno de ritmo acelerado. Perfecciona tus habilidades y escala la clasificación.",
+        description: "Juega contra un amigo en el mismo teclado, o contra otro jugador conectado en línea. Gana quien llegue primero a 5 puntos.",
         features: {
-          instant: "Emparejamiento instantáneo",
-          ranked: "Progresión clasificada",
-          skill: "Emparejamiento por habilidad"
+          instant: "Partida local en un solo teclado",
+          ranked: "Partida en línea contra otro jugador",
+          skill: "Resultados guardados en tus estadísticas"
         },
         playNow: "JUGAR AHORA",
         findMatch: "BUSCAR PARTIDA",
@@ -958,11 +961,11 @@ export const translations: Record<string, Translations> = {
       ai: {
         title: "Desafío IA",
         subtitle: "Enfrenta a la máquina",
-        description: "Pon a prueba tus habilidades contra nuestros oponentes IA avanzados con diferentes niveles de dificultad.",
+        description: "Juega contra la computadora en Fácil, Medio o Difícil.",
         features: {
-          adaptive: "Dificultad adaptativa",
+          adaptive: "Tres niveles de dificultad",
           practice: "Perfecto para practicar",
-          skills: "Mejora tus habilidades"
+          skills: "Victorias y derrotas cuentan en tus estadísticas"
         },
         playNow: "JUGAR CONTRA IA",
         difficultyModal: {
@@ -988,12 +991,12 @@ export const translations: Record<string, Translations> = {
       },
       tournaments: {
         title: "TORNEOS",
-        subtitle: "La competencia élite te espera",
-        description: "Únete a torneos exclusivos y compite contra los mejores jugadores por la gloria definitiva.",
+        subtitle: "Cuatro jugadores, un campeón",
+        description: "Organiza un torneo eliminatorio de 4 jugadores en esta computadora: sorteo, dos semifinales y una final.",
         features: {
-          strategic: "Sistema de bracket estratégico",
-          prestige: "Recompensas de prestigio",
-          competition: "Competencia élite"
+          strategic: "Sorteo de las semifinales",
+          prestige: "Semifinales y final",
+          competition: "Campeón anunciado al final"
         },
         joinTournament: "UNIRSE A TORNEO",
         createTournament: "CREAR TORNEO",
@@ -1022,13 +1025,13 @@ export const translations: Record<string, Translations> = {
         }
       },
       stats: {
-        activePlayers: "JUGADORES ACTIVOS",
-        ongoingMatches: "PARTIDAS EN CURSO",
-        tournaments: "TORNEOS EN VIVO"
+        activePlayers: "JUGADORES",
+        ongoingMatches: "PARTIDAS EN LÍNEA AHORA",
+        tournaments: "TORNEOS JUGADOS"
       },
       loginRequired: {
         title: "Acceso Requerido",
-        description: "Inicia sesión para desbloquear todos los modos de juego y competir con jugadores de todo el mundo",
+        description: "Inicia sesión para jugar en local, en línea, contra la IA y en torneos.",
         button: "INICIAR SESIÓN PARA JUGAR"
       }
     },
@@ -1042,7 +1045,7 @@ export const translations: Record<string, Translations> = {
         history: "HISTORIAL DE PARTIDAS"
       },
       dashboard: {
-        welcome: "¡BIENVENIDO DE VUELTA, JUGADOR PRO!",
+        welcome: "¡Bienvenido de nuevo, {name}!",
         overview: "Aquí está tu resumen de juego e información de rendimiento",
         rank: "Rango Actual",
         of: "de",
@@ -1050,8 +1053,6 @@ export const translations: Record<string, Translations> = {
         winRate: "Tasa de Victoria",
         streak: "Racha Actual",
         best: "Mejor:",
-        playTime: "Tiempo Total de Juego",
-        avg: "Prom:",
         analytics: "ANÁLISIS DE RENDIMIENTO",
         weekly: "Rendimiento Semanal",
         wins: "Victorias",
@@ -1062,7 +1063,10 @@ export const translations: Record<string, Translations> = {
         advanced: "Estadísticas Avanzadas",
         avgScore: "PUNTUACIÓN PROMEDIO",
         perfectGames: "JUEGOS PERFECTOS",
-        comebacks: "REMONTAS",
+        overviewTitle: "Resumen",
+        noMatches: "Todavía no hay partidas. Juega una y aparecerá aquí.",
+        noWeekly: "Tus victorias y derrotas semanales aparecerán tras tu primera partida.",
+        noSkill: "Tu gráfica de puntuación aparecerá tras tu primera partida.",
         achievements: "LOGROS Y OBJETIVOS",
         winStreakMaster: "Maestro de Rachas",
         winStreakDesc: "Ganar 10 juegos seguidos",
@@ -1214,6 +1218,8 @@ export class LanguageManager {
     if (savedLanguage && translations[savedLanguage]) {
       this.currentLanguage = savedLanguage;
     }
+    // Screen readers and the browser use <html lang> to pick pronunciation and hyphenation
+    document.documentElement.lang = this.currentLanguage;
   }
 
   getCurrentLanguage(): string {
@@ -1224,6 +1230,7 @@ export class LanguageManager {
     if (translations[language]) {
       this.currentLanguage = language;
       localStorage.setItem('neonPongLanguage', language);
+      document.documentElement.lang = language;
       this.notifyListeners();
     }
   }

@@ -1961,7 +1961,7 @@ p {
   box-shadow: var(--shadow-lg); /* Add a subtle shadow */
 }
 
-Make sure the hero section is also transparent to let the background animation show through
+/* Make sure the hero section is also transparent to let the background animation show through */
 #home.hero-section {
     background: transparent; /* Keep transparent */
     backdrop-filter: none; /* Remove backdrop filter from hero as it's the main entry point */

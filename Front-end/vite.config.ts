@@ -5,6 +5,10 @@ import path from 'path'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [],
+  // Debug logging stays in development; the production build leaves it out
+  esbuild: {
+    pure: ['console.log', 'console.debug']
+  },
   server: {
     host: '0.0.0.0',
     port: 5173,
@@ -17,7 +21,6 @@ export default defineConfig({
         : undefined,
     },
     cors: true,
-    allowedHosts: ['5176-iq9tmrflwz2r5v1vhgrcn-fc69a50f.manusvm.computer', 'all'],
     proxy: {
       '/api': {
         target: 'http://localhost:5001',

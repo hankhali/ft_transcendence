@@ -60,7 +60,6 @@ export function showTournamentBracketModal() {
     const style = document.createElement('style');
     style.id = 'tournament-modal-styles';
     style.textContent = `
-      @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
       .tournament-container {
         font-family: 'JetBrains Mono', monospace;
         background: rgba(20, 20, 30, 0.95);
@@ -1625,39 +1624,18 @@ function showBracket(players: string[]) {
                     // Show simple champion announcement modal
                     setTimeout(() => {
                       const championModal = document.createElement('div');
-                      championModal.className = 'modal-overlay';
-                      championModal.style.cssText = `
-                        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-                        background: rgba(0,0,0,0.8); display: flex; align-items: center;
-                        justify-content: center; z-index: 10000;
-                      `;
+                      championModal.className = 'champion-overlay';
+                      championModal.setAttribute('role', 'dialog');
+                      championModal.setAttribute('aria-modal', 'true');
                       
                       championModal.innerHTML = `
-                        <div style="
-                          background: linear-gradient(135deg, #FFD700, #FFA500);
-                          padding: 40px; border-radius: 20px; text-align: center;
-                          box-shadow: 0 0 30px rgba(255,215,0,0.5);
-                          border: 3px solid #FFD700;
-                        ">
-                          <h1 style="color: #8B4513; font-size: 3em; margin: 0; text-shadow: 2px 2px 4px rgba(0,0,0,0.3);">
-                            ${t.games.tournaments.modal.champion}
-                          </h1>
-                          <h2 style="color: #8B4513; font-size: 2.5em; margin: 20px 0; text-shadow: 1px 1px 2px rgba(0,0,0,0.3);">
-                            ${escapeHtml(winner)}
-                          </h2>
-                          <p style="color: #8B4513; font-size: 1.3em; margin: 20px 0;">
-                            Congratulations on winning the tournament!
-                          </p>
-                          <button type="button" class="champion-back-btn"
-                                  style="
-                                    background: #228B22; color: white; border: none;
-                                    padding: 15px 30px; font-size: 1.2em; border-radius: 10px;
-                                    cursor: pointer; margin-top: 20px;
-                                    transition: all 0.3s ease;
-                                  "
-                                  onmouseover="this.style.background='#32CD32'"
-                                  onmouseout="this.style.background='#228B22'">
-                            🏠 Back to Tournaments �
+                        <div class="champion-dialog">
+                          <div class="champion-crown"><i class="fas fa-crown" aria-hidden="true"></i></div>
+                          <h1 class="champion-title">${t.games.tournaments.modal.champion}</h1>
+                          <h2 class="champion-winner">${escapeHtml(winner)}</h2>
+                          <p class="champion-text">Congratulations on winning the tournament!</p>
+                          <button type="button" class="champion-back-btn">
+                            <i class="fas fa-arrow-left" aria-hidden="true"></i> Back to Games
                           </button>
                         </div>
                       `;

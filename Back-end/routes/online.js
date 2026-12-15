@@ -1,6 +1,6 @@
 // WebSocket endpoint for online matches: /ws/game
-// Authenticate with the normal login JWT, either as ?token=... in the URL
-// or as the first message: { "type": "auth", "token": "..." }.
+// Authenticate with the normal login JWT as the first message:
+// { "type": "auth", "token": "..." }. (Not in the URL: URLs end up in logs.)
 
 const db = require('../queries/database');
 const { Matchmaker } = require('../online/matchmaking');
@@ -18,6 +18,14 @@ async function onlineRoutes(fastify) {
             await saveOnlineMatchResult(left.userId, right.userId, left.score, right.score, winnerId);
         }
     });
+
+    // Real numbers for the Games page: registered players, online matches
+    // being played right now, and tournaments played to the end
+    fastify.get('/site-stats', async () => ({
+        players: db.prepare('SELECT COUNT(*) AS n FROM users').get().n,
+        onlineMatches: matchmaker.rooms.size,
+        tournaments: db.prepare("SELECT COUNT(*) AS n FROM tournaments WHERE status = 'finished'").get().n
+    }));
 
     fastify.get('/ws/game', { websocket: true }, (socket, request) => {
         let user = null;
